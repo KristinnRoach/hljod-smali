@@ -3,6 +3,9 @@ import { Component, onMount, createSignal, createMemo, onCleanup, Show } from 's
 
 import { keymaps, DEFAULT_KEYMAP_KEY, type KeymapKey } from '@kidlib/web-audio';
 import ParamKnob from '@/sampler/ParamKnob';
+import SolidKnob from '@/ui/SolidKnob';
+import knobStyles from '@/sampler/ParamKnob.module.css';
+import { createPitchLoopTune } from '@/sampler/createPitchLoopTune';
 import { bindSamplerParams } from '@/sampler/bindSamplerParams';
 import Toolbar from '@/toolbar/Toolbar';
 
@@ -50,6 +53,7 @@ import { createSampler } from '@/sampler/createSampler';
 
 const App: Component = () => {
   bindSamplerParams(samplePlayer);
+  const pitchLoopTune = createPitchLoopTune(samplePlayer);
   const plotDimensions = { width: 575, height: 200 };
   let waveformViewport: SVGSVGElement | undefined;
   const waveformZoom = createWaveformZoom({
@@ -335,7 +339,26 @@ const App: Component = () => {
                       label="Duration"
                       player={samplePlayer()}
                       detentAt={() => 0.0}
+                      minAllowed={pitchLoopTune.minimum}
                     />
+                    <div class={knobStyles.knobContainer}>
+                      <div class={knobStyles.knobLabel}>Tune</div>
+                      <SolidKnob
+                        label="Audiorate Loop Tune"
+                        value={pitchLoopTune.index()}
+                        min={0}
+                        max={Math.max(1, pitchLoopTune.periods().length - 1)}
+                        defaultValue={0}
+                        step={1}
+                        disabled={!pitchLoopTune.periods().length}
+                        onChange={pitchLoopTune.setIndex}
+                      />
+                      <span class={knobStyles.knobValue}>
+                        {pitchLoopTune.period() > 0
+                          ? `${(pitchLoopTune.period() * 1000).toFixed(2)} ms`
+                          : '—'}
+                      </span>
+                    </div>
                   </div>
                   <ParamKnob
                     param="loopLengthGlide"
