@@ -25,6 +25,8 @@ export type VoicePlayback = {
   glideFromNote?: number;
   /** Effective release duration reported by the engine, in seconds. */
   releaseDuration?: number;
+  /** Spawned grains while position tracking is on: positions in 0..1 of the sample. */
+  grains?: { position: number; start: number; gain: number; pan: number; detuneCents: number }[];
 };
 
 const [voices, setVoices] = createStore<Record<string, VoicePlayback>>({});
@@ -142,6 +144,11 @@ export const connectPlayback = (player: SamplePlayer): (() => void) => {
     player.onMessage('voice:position', (msg) => {
       if (!known(msg.voiceId)) return;
       queuePosition(msg.voiceId, msg.position);
+    }),
+    // Raw ~60 Hz reports, not interpolated like the playhead.
+    player.onMessage('voice:grains', (msg) => {
+      if (!known(msg.voiceId)) return;
+      setVoices(msg.voiceId, 'grains', msg.grains);
     }),
     player.onMessage('trim:range', (msg) => {
       if (!known(msg.voiceId)) return;

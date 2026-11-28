@@ -354,8 +354,8 @@ const App: Component = () => {
                 </div>
                 {/* Ear test for web-audio grain controls; needs LOCAL_WEB_AUDIO=1 until released. */}
                 <ParamKnob
-                  // @ts-expect-error numGrains ships in the next @kidlib/web-audio
-                  param="numGrains"
+                  // @ts-expect-error grainCount ships in the next @kidlib/web-audio
+                  param="grainCount"
                   label="Grains"
                   player={samplePlayer()}
                 />

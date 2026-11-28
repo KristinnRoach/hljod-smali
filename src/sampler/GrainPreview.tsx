@@ -21,7 +21,7 @@ const LANES_BOTTOM = 0.7;
 const LANE_GAP = 0.25; // fraction of a lane left empty between grains
 
 /**
- * Explains the grain knobs while one is adjusted: the zone grains spawn in (offset),
+ * Explains the grain knobs while one is adjusted and nothing sounds: the zone grains spawn in (offset),
  * one example grain per spawned grain (count) at its length (size), tapered like the
  * engine's fade. Anchored at the newest playhead, or mid-loop / mid-trim when silent.
  * A child of AudioWaveform, so x is in 0..1 of the sample.
@@ -30,9 +30,10 @@ const GrainPreview: Component<{ sampleDuration?: number }> = (props) => {
   const values = samplerParamValues();
   // ponytail: drop the cast once grain params ship in @kidlib/web-audio.
   const params = () => values as unknown as GrainParams;
+  // ponytail: hidden while a note sounds, so live grains stay readable; revisit for the final UI.
   const active = () => {
     const key: string | null = adjustedParam();
-    return GRAIN_PARAMS.some((grainKey) => grainKey === key);
+    return !latestVoice() && GRAIN_PARAMS.some((grainKey) => grainKey === key);
   };
   const anchor = () => grainAnchor(latestVoice(), values, loopEnabled());
   const layout = () => grainLayout(anchor(), params(), props.sampleDuration ?? 0);

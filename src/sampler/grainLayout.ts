@@ -8,7 +8,7 @@ import type { Range01, VoicePlayback } from './playbackState';
 
 export const GRAIN_FADE_FRACTION: number = SPAWNED_GRAIN_FADE_FRACTION;
 
-export const GRAIN_PARAMS = ['numGrains', 'grainSize', 'grainOffset'] as const;
+export const GRAIN_PARAMS = ['grainCount', 'grainSize', 'grainOffset'] as const;
 export type GrainParams = Record<(typeof GRAIN_PARAMS)[number], number>;
 
 /** Where grains spawn around, and the region the engine keeps them in. */
@@ -58,14 +58,14 @@ export const grainAnchor = (
 /**
  * Zone and evenly spread example grains for the grain knobs, in 0..1 of the sample.
  * The engine picks offsets at random; even spacing keeps the preview still while adjusting.
- * None with a single grain (the playhead alone).
+ * None when grainCount is 0 (the playhead alone).
  */
 export const grainLayout = (
   anchor: GrainAnchor,
   params: GrainParams,
   sampleDuration: number,
 ): GrainLayout | undefined => {
-  const spawned = Math.round(params.numGrains) - 1;
+  const spawned = Math.round(params.grainCount);
   if (spawned < 1 || !(sampleDuration > 0)) return;
 
   const { position, region, direction } = anchor;

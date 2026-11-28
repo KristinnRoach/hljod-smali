@@ -204,3 +204,20 @@ test('a retune changes only the note and glide of a known voice', () => {
   expect(voices.a).toEqual({ ...before, midiNote: 64, glideTime: 0.2 });
   disconnect();
 });
+
+test('grain reports replace a known voice grains as reported', () => {
+  const grain = { position: 0.25, start: 0.2, gain: 0.5, pan: -0.3, detuneCents: 4 };
+  const { player, emit } = fakePlayer();
+  const disconnect = connectPlayback(player);
+
+  emit('voice:grains', { voiceId: 'unknown', grains: [grain] });
+  expect(voices.unknown).toBeUndefined();
+
+  emit('voice:started', { voiceId: 'a', midiNote: 60 });
+  emit('voice:grains', { voiceId: 'a', grains: [grain] });
+  expect(voices.a?.grains).toEqual([grain]);
+  emit('voice:grains', { voiceId: 'a', grains: [] });
+  expect(voices.a?.grains).toEqual([]);
+
+  disconnect();
+});
