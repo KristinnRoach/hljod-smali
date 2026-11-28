@@ -1,0 +1,57 @@
+.preview {
+  --grain-color: rgb(240 150 40);
+  --grain-zone-opacity: 0.12;
+  --grain-opacity: 0.8;
+  --grain-edge-opacity: 0;
+  --grain-fade-out: 400ms;
+  --grain-fade-in: 100ms;
+
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity var(--grain-fade-out);
+
+  &.active {
+    opacity: 1;
+    transition-duration: var(--grain-fade-in);
+  }
+}
+
+.zone {
+  --region-fill: var(--grain-color);
+  fill-opacity: var(--grain-zone-opacity);
+}
+
+.zoneEdge {
+  --marker-color: var(--grain-color);
+  stroke-dasharray: 3 3;
+  opacity: 0.6;
+}
+
+.anchor {
+  --marker-color: var(--grain-color);
+  opacity: 0.4;
+}
+
+/* Gradient stops inherit from where they are defined (the <defs> in .preview). */
+.grain {
+  --region-fill: url(#grain-taper);
+}
+
+.taperEdge,
+.taperBody {
+  stop-color: var(--grain-color);
+}
+
+.taperEdge {
+  stop-opacity: var(--grain-edge-opacity);
+}
+
+.taperBody {
+  stop-opacity: var(--grain-opacity);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .preview {
+    transition: none;
+  }
+}
