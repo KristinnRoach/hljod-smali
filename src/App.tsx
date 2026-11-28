@@ -44,6 +44,7 @@ import SampleControls from '@/sampler/SampleControls';
 import RecordControls from '@/recorder/RecordControls';
 import ModulationWaveformSelect from '@/sampler/ModulationWaveformSelect';
 import { TrimRange, LoopRange } from '@/sampler/SampleRanges';
+import GrainPreview from '@/sampler/GrainPreview';
 import SamplePlayheads from '@/sampler/SamplePlayheads';
 import { samplePlayer, getSamplePlayer } from '@/sampler/samplePlayer';
 import { createSampler } from '@/sampler/createSampler';
@@ -192,6 +193,7 @@ const App: Component = () => {
                     >
                       <TrimRange />
                       <LoopRange />
+                      <GrainPreview sampleDuration={sampler.currentSample()?.duration} />
                     </AudioWaveform>
                     <Show when={envelope.enabledState()}>
                       {(state) => (
