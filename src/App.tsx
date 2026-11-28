@@ -223,6 +223,34 @@ const App: Component = () => {
                     </button>
                   </Show>
                 </div>
+                {/* ponytail: waveform knob row; grain ear-test knobs live here until the redesign. */}
+                <div class="waveform-knobs">
+                  {/* Ear test for web-audio grain controls; needs LOCAL_WEB_AUDIO=1 until released. */}
+                  <ParamKnob
+                    // @ts-expect-error grainCount ships in the next @kidlib/web-audio
+                    param="grainCount"
+                    label="Grains"
+                    size={30}
+                    class="compact-knob"
+                    player={samplePlayer()}
+                  />
+                  <ParamKnob
+                    // @ts-expect-error grainSize ships in the next @kidlib/web-audio
+                    param="grainSize"
+                    label="Size"
+                    size={30}
+                    class="compact-knob"
+                    player={samplePlayer()}
+                  />
+                  <ParamKnob
+                    // @ts-expect-error grainOffset ships in the next @kidlib/web-audio
+                    param="grainOffset"
+                    label="Offset"
+                    size={30}
+                    class="compact-knob"
+                    player={samplePlayer()}
+                  />
+                </div>
               </div>
             </fieldset>
 
@@ -352,25 +380,6 @@ const App: Component = () => {
                   <ParamKnob param="loopDurationDrift" label="Drift" player={samplePlayer()} />
                   <SamplerToggle param="panDrift" class="flex-row-center" player={samplePlayer()} />
                 </div>
-                {/* Ear test for web-audio grain controls; needs LOCAL_WEB_AUDIO=1 until released. */}
-                <ParamKnob
-                  // @ts-expect-error grainCount ships in the next @kidlib/web-audio
-                  param="grainCount"
-                  label="Grains"
-                  player={samplePlayer()}
-                />
-                <ParamKnob
-                  // @ts-expect-error grainSize ships in the next @kidlib/web-audio
-                  param="grainSize"
-                  label="Size"
-                  player={samplePlayer()}
-                />
-                <ParamKnob
-                  // @ts-expect-error grainOffset ships in the next @kidlib/web-audio
-                  param="grainOffset"
-                  label="Offset"
-                  player={samplePlayer()}
-                />
               </div>
             </fieldset>
 
