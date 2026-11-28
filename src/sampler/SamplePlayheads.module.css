@@ -49,6 +49,27 @@
     var(--glide-duration, 0s);
 }
 
+/* Live spawned grain: a thin tick at the voice's height. */
+.grain {
+  position: absolute;
+  top: var(--playhead-y);
+  width: var(--grain-tick-width, 2px);
+  height: var(--grain-tick-height, 14px);
+  transform: translate(-50%, -50%);
+  border-radius: 1px;
+  background: var(--playhead-color, var(--audio-waveform-highlight-color, rgb(240, 150, 40)));
+}
+
+/* From where the grain spawned to where it reads now. */
+.grainTrail {
+  position: absolute;
+  top: var(--playhead-y);
+  height: var(--grain-trail-height, 2px);
+  transform: translateY(-50%);
+  background: var(--playhead-color, var(--audio-waveform-highlight-color, rgb(240, 150, 40)));
+  filter: opacity(var(--grain-trail-opacity, 0.4));
+}
+
 @media (prefers-reduced-motion: reduce) {
   .head {
     transition: none;
