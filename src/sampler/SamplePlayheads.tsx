@@ -53,17 +53,50 @@ const SamplePlayheads: Component<{
   <div class={styles.playheads} aria-hidden="true">
     <For each={Object.values(voices)}>
       {(voice) => (
-        <Show when={voice.position !== undefined}>
-          <Playhead
-            x={(voice.position! - props.start) / (props.end - props.start)}
-            midiNote={voice.midiNote}
-            distinguishVoices={props.distinguishVoices}
-            releasing={voice.phase === 'releasing'}
-            releaseDuration={voice.releaseDuration}
-            glideTime={voice.glideTime}
-            glideFromNote={voice.glideFromNote}
-          />
-        </Show>
+        <>
+          {/* Live spawned grains: a tick at the read position, a trail back to where it
+              spawned; opacity is its window gain. */}
+          <For each={voice.grains}>
+            {(grain) => {
+              const toView = (x: number) => ((x - props.start) / (props.end - props.start)) * 100;
+              const note = () =>
+                props.distinguishVoices
+                  ? {
+                      '--playhead-y': `${noteAppearance(voice.midiNote).y}%`,
+                      '--playhead-color': noteAppearance(voice.midiNote).color,
+                    }
+                  : {};
+              return (
+                <>
+                  <span
+                    class={styles.grainTrail}
+                    style={{
+                      ...note(),
+                      left: `${toView(Math.min(grain.start, grain.position))}%`,
+                      width: `${Math.abs(toView(grain.position) - toView(grain.start))}%`,
+                      opacity: grain.gain,
+                    }}
+                  />
+                  <span
+                    class={styles.grain}
+                    style={{ ...note(), left: `${toView(grain.position)}%`, opacity: grain.gain }}
+                  />
+                </>
+              );
+            }}
+          </For>
+          <Show when={voice.position !== undefined}>
+            <Playhead
+              x={(voice.position! - props.start) / (props.end - props.start)}
+              midiNote={voice.midiNote}
+              distinguishVoices={props.distinguishVoices}
+              releasing={voice.phase === 'releasing'}
+              releaseDuration={voice.releaseDuration}
+              glideTime={voice.glideTime}
+              glideFromNote={voice.glideFromNote}
+            />
+          </Show>
+        </>
       )}
     </For>
   </div>
