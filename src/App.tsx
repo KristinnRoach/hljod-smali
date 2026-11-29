@@ -250,6 +250,31 @@ const App: Component = () => {
                     class="compact-knob"
                     player={samplePlayer()}
                   />
+                  {/* Experimental grain controls from web-audio's loop-phase branch. */}
+                  <ParamKnob
+                    // @ts-expect-error grainLoop ships in the next @kidlib/web-audio
+                    param="grainLoop"
+                    label="Loop"
+                    size={30}
+                    class="compact-knob"
+                    player={samplePlayer()}
+                  />
+                  <ParamKnob
+                    // @ts-expect-error grainDetune ships in the next @kidlib/web-audio
+                    param="grainDetune"
+                    label="Detune"
+                    size={30}
+                    class="compact-knob"
+                    player={samplePlayer()}
+                  />
+                  <ParamKnob
+                    // @ts-expect-error grainSpread ships in the next @kidlib/web-audio
+                    param="grainSpread"
+                    label="Spread"
+                    size={30}
+                    class="compact-knob"
+                    player={samplePlayer()}
+                  />
                 </div>
               </div>
             </fieldset>
