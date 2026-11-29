@@ -103,6 +103,39 @@
   color: rgb(85, 136, 255);
 }
 
+.downloadIcon {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+
+  &::before {
+    content: '';
+    width: 16px;
+    height: 16px;
+    background: currentColor;
+    clip-path: polygon(
+      7px 0,
+      9px 0,
+      9px 12px,
+      14px 7px,
+      16px 9px,
+      8px 16px,
+      0 9px,
+      2px 7px,
+      7px 12px
+    );
+  }
+
+  &::after {
+    content: '';
+    width: 16px;
+    height: 4px;
+    border: 2px solid currentColor;
+    border-top: 0;
+    border-radius: 0 0 2px 2px;
+  }
+}
+
 .theme {
   width: 38px;
   font-size: 18px;

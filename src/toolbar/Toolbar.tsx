@@ -2,9 +2,11 @@ import { type Component, createSignal, Show } from 'solid-js';
 import styles from './Toolbar.module.css';
 import type { SamplePlayer } from '@kidlib/web-audio';
 import type { InstrumentIdentity } from '@/library/instrumentLibrary';
+import { audioBufferToWav } from '@/library/bufferUtils';
 import SaveButton from '@/library/SaveButton';
 import SampleWaveformFilled from '@/ui/icons/SampleWaveformFilled';
 import { ThemeToggle } from '@/ui/ThemeToggle';
+import { showToast } from '@/ui/Toast';
 import { Toggle } from '@/ui/Toggle';
 import InputDeviceSelect from '@/io/InputDeviceSelect';
 import OutputDeviceSelect from '@/io/OutputDeviceSelect';
@@ -31,6 +33,24 @@ interface ToolbarProps {
 
 const Toolbar: Component<ToolbarProps> = (props) => {
   const [toolbarOpen, setToolbarOpen] = createSignal(false);
+
+  const downloadSample = () => {
+    const sample = props.sample;
+    if (!sample) return;
+
+    try {
+      const link = document.createElement('a');
+      const url = URL.createObjectURL(new Blob([audioBufferToWav(sample)], { type: 'audio/wav' }));
+      link.href = url;
+      link.download = 'sample.wav';
+      // Give the browser time to start the download before releasing the URL.
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      link.click();
+    } catch (error) {
+      console.error('Failed to download sample:', error);
+      showToast('Could not download sample', { kind: 'error' });
+    }
+  };
 
   return (
     <div
@@ -72,6 +92,17 @@ const Toolbar: Component<ToolbarProps> = (props) => {
           class={styles.button}
           onSavedCallback={props.onSaved}
         />
+
+        <button
+          type="button"
+          class={styles.button}
+          title="Download sample"
+          aria-label="Download sample"
+          disabled={!props.sample || !props.sampleLoaded || props.instrumentLoading}
+          onClick={downloadSample}
+        >
+          <span class={styles.downloadIcon} aria-hidden="true" />
+        </button>
 
         <ThemeToggle class={`${styles.button} ${styles.theme}`} defaultTheme="light" />
 
