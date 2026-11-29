@@ -21,7 +21,6 @@ import {
 import SolidKnob from '@/ui/SolidKnob';
 import { Toggle } from '@/ui/Toggle';
 
-import { holdAdjusted, markAdjusted } from './knobActivity';
 import styles from './ParamKnob.module.css';
 
 interface ParamKnobProps {
@@ -70,7 +69,6 @@ const ParamKnob: Component<ParamKnobProps> = (props) => {
       requestedValue = resist(value(), requestedValue, props.detentAt());
     }
     setSamplerParamValue(props.param, requestedValue);
-    markAdjusted(props.param);
   };
 
   // On player ready, track the loaded sample's duration for the seconds
@@ -99,7 +97,6 @@ const ParamKnob: Component<ParamKnobProps> = (props) => {
       data-param={props.param}
       data-layout={props.layout}
       class={`${styles.knobContainer} ${props.class ?? ''}`}
-      onPointerDown={() => holdAdjusted(props.param)}
     >
       <div class={styles.knobLabel}>{label()}</div>
       <SolidKnob
