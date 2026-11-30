@@ -6,17 +6,19 @@ import { onCleanup } from 'solid-js';
  */
 export const fitZoom = (el: HTMLElement) => {
   const fit = () => {
-    const zoom = Number(el.style.zoom) || 1;
-    // gBCR is the zoomed size, so divide it out to get the natural size.
+    // Measure at zoom 1 so the result doesn't depend on the current zoom.
+    // Dividing a zoomed rect by the zoom feeds back into the next pass, and
+    // browsers (iOS Safari especially) disagree on zoomed sizes, so the
+    // observer below would keep flipping between two values.
+    el.style.zoom = '1';
     const rect = el.getBoundingClientRect();
     const margin = rect.top + window.scrollY;
     const root = document.documentElement;
     const next = Math.min(
       1,
-      root.clientWidth / (rect.width / zoom),
-      (root.clientHeight - 2 * margin) / (rect.height / zoom),
+      root.clientWidth / rect.width,
+      (root.clientHeight - 2 * margin) / rect.height,
     );
-    // Rounded so the observer below settles instead of chasing sub-pixel changes.
     el.style.zoom = String(Math.floor(next * 100) / 100);
   };
 
