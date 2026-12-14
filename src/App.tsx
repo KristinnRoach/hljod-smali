@@ -12,6 +12,7 @@ import { fitZoom } from '@/lib/fitZoom';
 import { useFileDrop } from '@/lib/useFileDrop';
 import { useMidi } from '@/io/useMidi';
 import SequenceControls, { sequenceShown } from '@/sequence/SequenceControls';
+import MicArticulation from '@/mic-articulation/MicArticulation';
 import PitchyTuner from '@/tuner/PitchyTuner';
 import { registerWebmcpTools } from '@/webmcp/registerWebmcpTools';
 import type { InstrumentSummary } from '@/library/instrumentLibrary';
@@ -439,6 +440,8 @@ const App: Component = () => {
             <RowCollapseIcons />
           </div>
         </div>
+
+        {import.meta.env.DEV && <MicArticulation />}
 
         {/* Unmounting stops any recording or playback, via SequenceControls' onCleanup. */}
         <Show when={sequenceShown()}>
