@@ -174,7 +174,10 @@ const samplerToggles = {
     label: 'Toggle Pitch',
     defaultValue: true,
     render: () => <PitchIcon />,
-    apply: (player, enabled) => player.setPitchEnabled(enabled),
+    apply: (player, enabled) => {
+      // @ts-expect-error ships in the next @kidlib/web-audio
+      player.setPitchKeytrack(enabled ? 1 : 0);
+    },
   },
 } as const satisfies Record<string, SamplerToggleDescriptor>;
 
