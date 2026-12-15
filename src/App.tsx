@@ -426,6 +426,12 @@ const App: Component = () => {
                   <ParamKnob param="loopDurationDrift" label="Drift" player={samplePlayer()} />
                   <SamplerToggle param="panDrift" class="flex-row-center" player={samplePlayer()} />
                 </div>
+                <ParamKnob
+                  // @ts-expect-error ships in the next @kidlib/web-audio
+                  param="speed"
+                  label="Speed"
+                  player={samplePlayer()}
+                />
               </div>
             </fieldset>
 
