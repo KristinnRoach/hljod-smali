@@ -7,8 +7,15 @@ import {
   untrack,
   type Component,
 } from 'solid-js';
-import { addPoint, movePoint, removePoint, snapValue, type EnvelopeAxis } from './envelopeState';
-import type { EnvelopeConfig } from '@kidlib/web-audio';
+import {
+  addPoint,
+  bendSegment,
+  movePoint,
+  removePoint,
+  snapValue,
+  type EnvelopeAxis,
+} from './envelopeState';
+import { sampleEnvelopeShape, type EnvelopeConfig } from '@kidlib/web-audio';
 import styles from './PointEnvelopeEditor.module.css';
 import type { PlotDimensions } from '@/ui/Plot';
 
@@ -30,8 +37,11 @@ const SNAP_PX = 6;
 
 interface DragState {
   pointerId: number;
+  /** The dragged point, or the point before the bent segment. */
   pointIndex: number;
   maxTime: number;
+  /** Set while Alt-dragging a segment: where its bend started. */
+  bend?: { clientY: number; tension: number };
 }
 
 /** Controlled editor for the multi-breakpoint envelope shape. */
@@ -72,7 +82,12 @@ export const PointEnvelopeEditor: Component<PointEnvelopeEditorProps> = (props) 
   onMount(() => {
     const container = svg!.parentElement!;
     container.addEventListener('dblclick', onDoubleClick);
-    onCleanup(() => container.removeEventListener('dblclick', onDoubleClick));
+    // Capture, so Alt-drag wins over the layers below and the waveform's own panning.
+    container.addEventListener('pointerdown', onSegmentPointerDown, true);
+    onCleanup(() => {
+      container.removeEventListener('dblclick', onDoubleClick);
+      container.removeEventListener('pointerdown', onSegmentPointerDown, true);
+    });
   });
 
   const fromEvent = (event: Pick<PointerEvent, 'clientX' | 'clientY'>) => {
@@ -101,7 +116,7 @@ export const PointEnvelopeEditor: Component<PointEnvelopeEditorProps> = (props) 
   // ponytail: the browser's own double-click detection (timing, movement
   // tolerance, per-device tuning) replaces a hand-rolled tap tracker.
   const onDoubleClick = (event: MouseEvent) => {
-    if (!canAddRemovePoints()) return;
+    if (!canAddRemovePoints() || event.altKey) return;
     // Pointer capture during the drag retargets the compat mouse events to the
     // svg, so event.target no longer names the handle under the cursor.
     const hit = document.elementFromPoint(event.clientX, event.clientY);
@@ -122,8 +137,17 @@ export const PointEnvelopeEditor: Component<PointEnvelopeEditorProps> = (props) 
   const onPointerMove = (event: PointerEvent) => {
     const activeDrag = drag();
     if (!activeDrag || event.pointerId !== activeDrag.pointerId) return;
+    const { bend, pointIndex } = activeDrag;
+    if (bend) {
+      const [min, max] = range();
+      const deltaValue =
+        ((bend.clientY - event.clientY) / svg!.getBoundingClientRect().height) * (max - min);
+      const next = bendSegment(props.state, pointIndex, bend.tension, deltaValue);
+      if (next !== props.state) props.onChange(next);
+      return;
+    }
     const { time, value } = fromEvent(event);
-    const next = movePoint(props.state, activeDrag.pointIndex, time, value, range());
+    const next = movePoint(props.state, pointIndex, time, value, range());
     if (next !== props.state) props.onChange(next);
   };
 
@@ -136,6 +160,27 @@ export const PointEnvelopeEditor: Component<PointEnvelopeEditorProps> = (props) 
     const pointIndex = pointIndexFromTarget(event.target);
     if (pointIndex === null || pointIndex === undefined) return;
     setDrag({ pointerId: event.pointerId, pointIndex, maxTime: stateMaxTime() });
+    svg!.setPointerCapture(event.pointerId);
+  };
+
+  /** Alt-drag anywhere above or below a segment bends it. */
+  const onSegmentPointerDown = (event: PointerEvent) => {
+    if (!event.altKey || !event.isPrimary || event.button !== 0) return;
+    if (pointIndexFromTarget(event.target) !== null) return;
+    const { time } = fromEvent(event);
+    const { points } = props.state.shape;
+    const pointIndex = points.findIndex(
+      (point, index) => time >= point.time && time < (points[index + 1]?.time ?? -Infinity),
+    );
+    if (pointIndex === -1) return;
+    event.stopImmediatePropagation();
+    event.preventDefault();
+    setDrag({
+      pointerId: event.pointerId,
+      pointIndex,
+      maxTime: stateMaxTime(),
+      bend: { clientY: event.clientY, tension: points[pointIndex].tension ?? 0 },
+    });
     svg!.setPointerCapture(event.pointerId);
   };
 
@@ -189,7 +234,7 @@ export const PointEnvelopeEditor: Component<PointEnvelopeEditorProps> = (props) 
         stroke="currentColor"
         stroke-width="2"
         vector-effect="non-scaling-stroke"
-        points={props.state.shape.points
+        points={sampleEnvelopeShape(props.state.shape.points)
           .map((point) => `${toX(point.time)},${toY(point.value)}`)
           .join(' ')}
       />
