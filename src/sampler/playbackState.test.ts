@@ -70,6 +70,16 @@ test('loopRange follows the newest sounding voice and clears when it stops', () 
   expect(loopRange()).toBeNull();
 });
 
+test('a started voice records the note it glides from only when it glides', () => {
+  const { player, emit } = fakePlayer();
+  const disconnect = connectPlayback(player);
+  emit('voice:started', { voiceId: 'a', midiNote: 60, glideFromMidiNote: 48, glideTime: 0.1 });
+  emit('voice:started', { voiceId: 'b', midiNote: 60, glideFromMidiNote: 48, glideTime: 0 });
+  expect(voices.a).toMatchObject({ glideFromMidiNote: 48, glideTime: 0.1 });
+  expect(voices.b).not.toHaveProperty('glideFromMidiNote');
+  disconnect();
+});
+
 test('coalesces positions for all voices into one frame using the latest report', () => {
   const { player, emit } = fakePlayer();
   const disconnect = connectPlayback(player);
