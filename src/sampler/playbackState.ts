@@ -22,7 +22,7 @@ export type VoicePlayback = {
   /** Glide time constant into the current note (start or legato retune), in seconds. */
   glideTime?: number;
   /** Note a started voice glides from; unset when it doesn't glide. */
-  glideFromNote?: number;
+  glideFromMidiNote?: number;
   /** Effective release duration reported by the engine, in seconds. */
   releaseDuration?: number;
   /** Spawned grains while position tracking is on: positions in 0..1 of the sample. */
@@ -109,8 +109,8 @@ export const connectPlayback = (player: SamplePlayer): (() => void) => {
             midiNote: msg.midiNote,
             phase: 'playing',
             startOrder: ++startOrder,
-            ...(msg.glideFromNote != null && msg.glideTime > 0
-              ? { glideFromNote: msg.glideFromNote, glideTime: msg.glideTime }
+            ...(msg.glideFromMidiNote != null && msg.glideTime > 0
+              ? { glideFromMidiNote: msg.glideFromMidiNote, glideTime: msg.glideTime }
               : {}),
           };
         }),

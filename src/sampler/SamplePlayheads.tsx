@@ -18,13 +18,13 @@ const Playhead: Component<{
   releasing: boolean;
   releaseDuration?: number;
   glideTime?: number;
-  glideFromNote?: number;
+  glideFromMidiNote?: number;
 }> = (props) => {
   const appearance = () => (props.distinguishVoices ? noteAppearance(props.midiNote) : undefined);
   // Read once: only the first frame starts from it, later changes don't matter.
   const from =
-    props.distinguishVoices && props.glideFromNote !== undefined
-      ? noteAppearance(props.glideFromNote)
+    props.distinguishVoices && props.glideFromMidiNote !== undefined
+      ? noteAppearance(props.glideFromMidiNote)
       : undefined;
   return (
     <span
@@ -93,7 +93,7 @@ const SamplePlayheads: Component<{
               releasing={voice.phase === 'releasing'}
               releaseDuration={voice.releaseDuration}
               glideTime={voice.glideTime}
-              glideFromNote={voice.glideFromNote}
+              glideFromMidiNote={voice.glideFromMidiNote}
             />
           </Show>
         </>
