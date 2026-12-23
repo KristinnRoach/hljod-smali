@@ -153,6 +153,16 @@ const samplerToggles = {
     apply: (player, enabled) => player.setStartFromLoop(enabled),
     tooltip: 'Start notes from the loop start instead of the trim start',
   },
+  loopUntilRelease: {
+    label: 'Loop until release',
+    defaultValue: false,
+    render: () => '↦',
+    apply: (player, enabled) => {
+      // @ts-expect-error ships in the next @kidlib/web-audio
+      player.setLoopUntilRelease(enabled);
+    },
+    tooltip: 'Exit the loop on note release and play through to the trim end',
+  },
   legato: {
     label: 'Toggle Legato',
     defaultValue: false,
