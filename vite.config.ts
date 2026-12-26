@@ -1,16 +1,40 @@
 import { defineConfig, lazyPlugins } from 'vite-plus';
-import { resolve } from 'node:path';
+import { execFileSync } from 'node:child_process';
+import { basename, dirname, resolve } from 'node:path';
 import { existsSync } from 'node:fs';
 import { VitePWA } from 'vite-plugin-pwa';
 import solidPlugin from 'vite-plugin-solid';
 
 // LOCAL_WEB_AUDIO=1 points @kidlib/web-audio at the sibling repo's
-// dist instead of the published package. Run `vpr watch` in that repo so
-// dist rebuilds on edit. Unset to go back to npm.
+// dist instead of the published package (falling back to the main checkout's
+// sibling when running from a linked git worktree). Run `vpr watch` in that
+// repo so dist rebuilds on edit. Unset to go back to npm.
 // Any other value is used as the path to a web-audio checkout or worktree.
+function resolveDefaultLocalWebAudio(): string {
+  const sibling = resolve(import.meta.dirname, '../kidlib/web-audio');
+  if (existsSync(sibling)) return sibling;
+
+  try {
+    const rawCommonDir = execFileSync('git', ['rev-parse', '--git-common-dir'], {
+      cwd: import.meta.dirname,
+      encoding: 'utf8',
+      stdio: ['ignore', 'pipe', 'ignore'],
+    }).trim();
+    if (rawCommonDir) {
+      const commonDir = resolve(import.meta.dirname, rawCommonDir);
+      const mainCheckout = basename(commonDir) === '.git' ? dirname(commonDir) : commonDir;
+      return resolve(mainCheckout, '../kidlib/web-audio');
+    }
+  } catch {
+    // Not a git checkout or git unavailable; keep the direct sibling path.
+  }
+
+  return sibling;
+}
+
 const localWebAudio = process.env.LOCAL_WEB_AUDIO
   ? process.env.LOCAL_WEB_AUDIO === '1'
-    ? resolve(import.meta.dirname, '../kidlib/web-audio')
+    ? resolveDefaultLocalWebAudio()
     : resolve(process.env.LOCAL_WEB_AUDIO)
   : null;
 

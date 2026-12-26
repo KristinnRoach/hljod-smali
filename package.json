@@ -6,7 +6,7 @@
   "scripts": {
     "prepare": "vp config --no-agent",
     "dev": "vp dev",
-    "dev:local": "export LOCAL_WEB_AUDIO=1 && vp dev",
+    "dev:local": "export LOCAL_WEB_AUDIO=\"${LOCAL_WEB_AUDIO:-1}\" && vp dev",
     "build": "vp build",
     "preview": "vp preview",
     "check": "vp check --fix",
@@ -16,12 +16,12 @@
     "test:audiopipe": "AUDIOPIPE=1 playwright test tests/audio-pipe.spec.ts",
     "test:dropouts": "DROPOUTS=1 playwright test tests/audio-smoke.spec.ts -g dropouts --project=chromium --workers=1",
     "test:all": "vp check && vp build && vp test && vpr test:e2e && vpr test:dropouts",
-    "test:local": "export LOCAL_WEB_AUDIO=1 && vpr test",
-    "test:e2e:local": "export LOCAL_WEB_AUDIO=1 && vpr test:e2e",
-    "test:all:local": "export LOCAL_WEB_AUDIO=1 && vp build && vp test && vpr test:e2e && vpr test:dropouts",
+    "test:local": "export LOCAL_WEB_AUDIO=\"${LOCAL_WEB_AUDIO:-1}\" && vpr test",
+    "test:e2e:local": "export LOCAL_WEB_AUDIO=\"${LOCAL_WEB_AUDIO:-1}\" && vpr test:e2e",
+    "test:all:local": "export LOCAL_WEB_AUDIO=\"${LOCAL_WEB_AUDIO:-1}\" && vp build && vp test && vpr test:e2e && vpr test:dropouts",
     "gac:local": "git add . && git commit --no-verify -m",
     "deploy:gh": "vp check && vp build && gh-pages -d dist -b gh-pages",
-    "deploy:gh:local": "export LOCAL_WEB_AUDIO=1 && vp build && gh-pages -d dist -b gh-pages",
+    "deploy:gh:local": "export LOCAL_WEB_AUDIO=\"${LOCAL_WEB_AUDIO:-1}\" && vp build && gh-pages -d dist -b gh-pages",
     "generate-pwa-assets": "pwa-assets-generator"
   },
   "dependencies": {
