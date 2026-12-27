@@ -1,7 +1,7 @@
 // src/App.tsx
 import { Component, onMount, createSignal, createMemo, onCleanup, Show } from 'solid-js';
 
-import { keymaps, DEFAULT_KEYMAP_KEY, type KeymapKey } from '@kidlib/web-audio';
+import { keymaps, DEFAULT_KEYMAP_KEY, samplerParams, type KeymapKey } from '@kidlib/web-audio';
 import ParamKnob from '@/sampler/ParamKnob';
 import { bindSamplerParams } from '@/sampler/bindSamplerParams';
 import Toolbar from '@/toolbar/Toolbar';
@@ -17,6 +17,7 @@ import { registerWebmcpTools } from '@/webmcp/registerWebmcpTools';
 import type { InstrumentSummary } from '@/library/instrumentLibrary';
 import {
   samplerParamValues,
+  setSamplerParamValue,
   snapshotSamplerParamValues,
   scaleSamplerParamRange,
   zoomScaledParams,
@@ -57,6 +58,12 @@ const App: Component = () => {
     onChange: (next, previous) => scaleSamplerParamRange(zoomScaledParams(), previous, next),
     sampleCount: () => sampler.currentSample()?.length,
   });
+  const clampAmOctaveOffset = (raw: number) =>
+    Math.max(
+      samplerParams.amModOctaveOffset.min,
+      Math.min(samplerParams.amModOctaveOffset.max, Math.round(raw)),
+    );
+
   const envelope = createEnvelopeEditor(samplePlayer);
   const audioPipe = createAudioPipe(() => samplePlayer()?.output, getSamplePlayer);
 
@@ -367,16 +374,28 @@ const App: Component = () => {
                       onChange={sampler.setAmWaveform}
                     />
                     <input
+                      aria-label="AM modulation octave offset"
                       style="text-align: center;"
                       type="number"
                       inputmode="numeric"
-                      pattern="[0-9]*"
-                      min="-4"
-                      max="3"
-                      value="1"
-                      on:change={(e) =>
-                        samplePlayer()?.setAMModOctaveOffset(Number(e.target.value))
-                      }
+                      min={samplerParams.amModOctaveOffset.min}
+                      max={samplerParams.amModOctaveOffset.max}
+                      step={samplerParams.amModOctaveOffset.step}
+                      value={samplerParamValues().amModOctaveOffset}
+                      onInput={(e) => {
+                        const raw = e.currentTarget.valueAsNumber;
+                        if (Number.isFinite(raw)) {
+                          setSamplerParamValue('amModOctaveOffset', clampAmOctaveOffset(raw));
+                        }
+                      }}
+                      onChange={(e) => {
+                        const raw = e.currentTarget.valueAsNumber;
+                        const clamped = Number.isFinite(raw)
+                          ? clampAmOctaveOffset(raw)
+                          : samplerParamValues().amModOctaveOffset;
+                        setSamplerParamValue('amModOctaveOffset', clamped);
+                        e.currentTarget.value = String(clamped);
+                      }}
                     />
                   </span>
                 </div>

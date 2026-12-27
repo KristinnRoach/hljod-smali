@@ -1,30 +1,19 @@
 import { For } from 'solid-js';
-import { SUPPORTED_WAVEFORMS, type SupportedWaveform } from '@kidlib/web-audio';
+import { OSCILLATOR_WAVEFORMS, type OscillatorWaveform } from '@kidlib/web-audio';
 import WaveformIcon from '@/ui/icons/WaveformIcon';
 import styles from './ModulationWaveformSelect.module.css';
 
 type ModulationWaveformSelectProps = {
-  value: SupportedWaveform;
-  onChange: (value: SupportedWaveform) => void;
+  value: OscillatorWaveform;
+  onChange: (value: OscillatorWaveform) => void;
 };
 
-const LABELS: Partial<Record<SupportedWaveform, string>> = {
+const LABELS: Record<OscillatorWaveform, string> = {
   sine: 'Sine',
-  square: 'Square',
-  sawtooth: 'Saw',
   triangle: 'Triangle',
+  sawtooth: 'Saw',
+  square: 'Square',
   pulse: 'Pulse',
-  'bandlimited-sawtooth': 'BL-Saw',
-  supersaw: 'Super',
-  'warm-pad': 'Warm',
-  metallic: 'Metallic',
-  formant: 'Formant',
-  'white-noise': 'White',
-  'pink-noise': 'Pink',
-  'brown-noise': 'Brown',
-  'colored-noise': 'Colored',
-  'random-harmonic': 'Random',
-  'custom-function': 'Custom',
 };
 
 const ModulationWaveformSelect = (props: ModulationWaveformSelectProps) => (
@@ -35,13 +24,13 @@ const ModulationWaveformSelect = (props: ModulationWaveformSelectProps) => (
       title="Select Modulation Waveform"
       class={styles.select}
       value={props.value}
-      onchange={(event) => props.onChange(event.currentTarget.value as SupportedWaveform)}
+      onchange={(event) => props.onChange(event.currentTarget.value as OscillatorWaveform)}
     >
-      <For each={SUPPORTED_WAVEFORMS}>
+      <For each={OSCILLATOR_WAVEFORMS}>
         {(waveform) => (
           <option value={waveform}>
             <WaveformIcon class={styles.icon} waveform={waveform} />
-            {LABELS[waveform] ?? waveform}
+            {LABELS[waveform]}
           </option>
         )}
       </For>
