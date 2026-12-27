@@ -1,4 +1,5 @@
 import { For } from 'solid-js';
+// @ts-expect-error ships in the next @kidlib/web-audio
 import { OSCILLATOR_WAVEFORMS, type OscillatorWaveform } from '@kidlib/web-audio';
 import WaveformIcon from '@/ui/icons/WaveformIcon';
 import styles from './ModulationWaveformSelect.module.css';

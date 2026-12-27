@@ -49,6 +49,7 @@ test('every waveform option renders a parseable icon mask', async ({ page }) => 
   await page.goto('/');
   const options = page.getByLabel('AM modulation waveform').locator('option');
   const icons = options.locator('[data-waveform]');
+  expect(await options.count()).toBeGreaterThan(0);
   expect(await icons.count()).toBe(await options.count());
 
   // A malformed mask SVG fails XML parsing, resolves to nothing, and hides the icon.

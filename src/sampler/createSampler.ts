@@ -7,6 +7,7 @@ import {
   samplerParams,
   type SamplePlayer,
   type SamplerParams,
+  // @ts-expect-error ships in the next @kidlib/web-audio
   type OscillatorWaveform,
 } from '@kidlib/web-audio';
 import { showToast } from '@/ui/Toast';

@@ -18,6 +18,7 @@ Interactive e2e workbench for exploring ideas for an original sampler instrument
 
 - Use `vpr dev:local` (or `vpr test:local`, `vpr test:e2e:local`, `vpr test:all:local`) for unreleased `@kidlib/web-audio` changes. Do not add a `link:` override without asking and explaining why `dev:local` is not sufficient first.
 - `LOCAL_WEB_AUDIO=1` resolves `../kidlib/web-audio` (falling back to the main checkout's sibling in a linked git worktree); pass `LOCAL_WEB_AUDIO=<path>` to point at a specific `web-audio` worktree. Ensure `dist/` is built (`vpr build` or `vpr watch` in `web-audio`).
+- `vp check` (and the pre-commit hook) typechecks against installed `node_modules/@kidlib/web-audio`: annotate unreleased imports/usages on `pre-release/*` branches with `// @ts-expect-error ships in the next @kidlib/web-audio` instead of skipping hooks (`--no-verify`), and remove them once `@kidlib/web-audio` is released and bumped before merging.
 
 ## Branches
 
