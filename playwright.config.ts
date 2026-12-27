@@ -67,11 +67,15 @@ export default defineConfig({
       reuseExistingServer: !process.env.CI,
       timeout: 120 * 1000,
     },
-    {
-      command: 'vp build && vp preview --port 4180 --strictPort',
-      url: 'http://localhost:4180',
-      reuseExistingServer: false,
-      timeout: 120 * 1000,
-    },
+    ...(process.env.DROPOUTS
+      ? []
+      : [
+          {
+            command: 'vp build && vp preview --port 4180 --strictPort',
+            url: 'http://localhost:4180',
+            reuseExistingServer: false,
+            timeout: 120 * 1000,
+          },
+        ]),
   ],
 });

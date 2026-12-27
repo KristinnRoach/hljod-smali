@@ -59,7 +59,7 @@ test('voice events: stolen voices leave exactly the held notes live, none after 
     player.onMessage('voice:stopped', (m: any) => delete live[m.voiceId]);
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
     const notes = [60, 64, 67, 72, 76, 79];
-    const start = context.currentTime + 0.1;
+    const start = 0.1; // secondsFromNow (relative to player.now)
     notes.forEach((note, i) => player.play(note, 100, 0, start + i * 0.08));
     await wait(800);
     const held = Object.values(live).sort((a, b) => a - b);
@@ -136,7 +136,7 @@ test('stress: 400-note flood on the app player stays finite, within polyphony, a
       player.onMessage('voice:stopped', (m: any) => live.delete(m.voiceId)),
     ];
     const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
-    const start = context.currentTime + 0.1;
+    const start = 0.1; // secondsFromNow (relative to player.now)
     for (let i = 0; i < 400; i++) {
       const note = 48 + ((i * 7) % 37);
       const at = start + i * 0.005; // 200 notes/s, each held 150 ms: ~30 overlapping on 16 voices
@@ -192,7 +192,7 @@ test('dropouts: 400-note flood on the app player causes no audio underruns', asy
       return { underrunEvents, underrunDuration, totalDuration };
     };
     const before = await read();
-    const start = context.currentTime + 0.1;
+    const start = 0.1; // secondsFromNow (relative to player.now)
     for (let i = 0; i < 400; i++) {
       const note = 48 + ((i * 7) % 37);
       const at = start + i * 0.005;
