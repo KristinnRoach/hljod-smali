@@ -1,7 +1,7 @@
 // src/App.tsx
 import { Component, onMount, createSignal, createMemo, onCleanup, Show } from 'solid-js';
 
-import { keymaps, DEFAULT_KEYMAP_KEY, type KeymapKey } from '@kidlib/web-audio';
+import { keymaps, DEFAULT_KEYMAP_KEY, samplerParams, type KeymapKey } from '@kidlib/web-audio';
 import ParamKnob from '@/sampler/ParamKnob';
 import { bindSamplerParams } from '@/sampler/bindSamplerParams';
 import Toolbar from '@/toolbar/Toolbar';
@@ -17,6 +17,7 @@ import { registerWebmcpTools } from '@/webmcp/registerWebmcpTools';
 import type { InstrumentSummary } from '@/library/instrumentLibrary';
 import {
   samplerParamValues,
+  setSamplerParamValue,
   snapshotSamplerParamValues,
   scaleSamplerParamRange,
   zoomScaledParams,
@@ -57,6 +58,12 @@ const App: Component = () => {
     onChange: (next, previous) => scaleSamplerParamRange(zoomScaledParams(), previous, next),
     sampleCount: () => sampler.currentSample()?.length,
   });
+  const clampAmOctaveOffset = (raw: number) =>
+    Math.max(
+      samplerParams.amModOctaveOffset.min,
+      Math.min(samplerParams.amModOctaveOffset.max, Math.round(raw)),
+    );
+
   const envelope = createEnvelopeEditor(samplePlayer);
   const audioPipe = createAudioPipe(() => samplePlayer()?.output, getSamplePlayer);
 
@@ -221,6 +228,73 @@ const App: Component = () => {
                     </button>
                   </Show>
                 </div>
+                {/* ponytail: waveform knob row; grain ear-test knobs live here until the redesign. */}
+                <div class="waveform-knobs">
+                  {/* Ear test for web-audio grain controls. */}
+                  <ParamKnob
+                    param="grainMix"
+                    label="GrainMix"
+                    size={30}
+                    class="compact-knob"
+                    player={samplePlayer()}
+                  />
+                  <ParamKnob
+                    param="grainDensity"
+                    label="Density"
+                    size={30}
+                    class="compact-knob"
+                    player={samplePlayer()}
+                  />
+                  <ParamKnob
+                    param="grainStartRandom"
+                    label="Scatter"
+                    size={30}
+                    class="compact-knob"
+                    player={samplePlayer()}
+                  />
+                  <ParamKnob
+                    param="grainSize"
+                    label="Size"
+                    size={30}
+                    class="compact-knob"
+                    player={samplePlayer()}
+                  />
+                  <ParamKnob
+                    param="grainShape"
+                    label="Shape"
+                    size={30}
+                    class="compact-knob"
+                    player={samplePlayer()}
+                  />
+                  <ParamKnob
+                    param="grainLoop"
+                    label="Loop"
+                    size={30}
+                    class="compact-knob"
+                    player={samplePlayer()}
+                  />
+                  <ParamKnob
+                    param="grainPitch"
+                    label="Pitch"
+                    size={30}
+                    class="compact-knob"
+                    player={samplePlayer()}
+                  />
+                  <ParamKnob
+                    param="grainDetune"
+                    label="Detune"
+                    size={30}
+                    class="compact-knob"
+                    player={samplePlayer()}
+                  />
+                  <ParamKnob
+                    param="grainSpread"
+                    label="Spread"
+                    size={30}
+                    class="compact-knob"
+                    player={samplePlayer()}
+                  />
+                </div>
               </div>
             </fieldset>
 
@@ -291,16 +365,28 @@ const App: Component = () => {
                       onChange={sampler.setAmWaveform}
                     />
                     <input
+                      aria-label="AM modulation octave offset"
                       style="text-align: center;"
                       type="number"
                       inputmode="numeric"
-                      pattern="[0-9]*"
-                      min="-4"
-                      max="3"
-                      value="1"
-                      on:change={(e) =>
-                        samplePlayer()?.setAMModOctaveOffset(Number(e.target.value))
-                      }
+                      min={samplerParams.amModOctaveOffset.min}
+                      max={samplerParams.amModOctaveOffset.max}
+                      step={samplerParams.amModOctaveOffset.step}
+                      value={samplerParamValues().amModOctaveOffset}
+                      onInput={(e) => {
+                        const raw = e.currentTarget.valueAsNumber;
+                        if (Number.isFinite(raw)) {
+                          setSamplerParamValue('amModOctaveOffset', clampAmOctaveOffset(raw));
+                        }
+                      }}
+                      onChange={(e) => {
+                        const raw = e.currentTarget.valueAsNumber;
+                        const clamped = Number.isFinite(raw)
+                          ? clampAmOctaveOffset(raw)
+                          : samplerParamValues().amModOctaveOffset;
+                        setSamplerParamValue('amModOctaveOffset', clamped);
+                        e.currentTarget.value = String(clamped);
+                      }}
                     />
                   </span>
                 </div>
@@ -350,6 +436,7 @@ const App: Component = () => {
                   <ParamKnob param="loopDurationDrift" label="Drift" player={samplePlayer()} />
                   <SamplerToggle param="panDrift" class="flex-row-center" player={samplePlayer()} />
                 </div>
+                <ParamKnob param="speed" label="Speed" player={samplePlayer()} />
               </div>
             </fieldset>
 
@@ -403,6 +490,7 @@ const App: Component = () => {
                 <SamplerIconToggle param="holdLock" player={samplePlayer()} />
                 <SamplerIconToggle param="pingPong" player={samplePlayer()} />
                 <SamplerIconToggle param="startFromLoop" player={samplePlayer()} />
+                <SamplerIconToggle param="loopUntilRelease" player={samplePlayer()} />
                 <SamplerIconToggle param="pitch" player={samplePlayer()} />
                 <SamplerStatus
                   audioInitialized={sampler.audioInitialized()}

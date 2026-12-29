@@ -70,6 +70,16 @@ test('loopRange follows the newest sounding voice and clears when it stops', () 
   expect(loopRange()).toBeNull();
 });
 
+test('a started voice records the note it glides from only when it glides', () => {
+  const { player, emit } = fakePlayer();
+  const disconnect = connectPlayback(player);
+  emit('voice:started', { voiceId: 'a', midiNote: 60, glideFromMidiNote: 48, glideTime: 0.1 });
+  emit('voice:started', { voiceId: 'b', midiNote: 60, glideFromMidiNote: 48, glideTime: 0 });
+  expect(voices.a).toMatchObject({ glideFromMidiNote: 48, glideTime: 0.1 });
+  expect(voices.b).not.toHaveProperty('glideFromMidiNote');
+  disconnect();
+});
+
 test('coalesces positions for all voices into one frame using the latest report', () => {
   const { player, emit } = fakePlayer();
   const disconnect = connectPlayback(player);
@@ -202,5 +212,22 @@ test('a retune changes only the note and glide of a known voice', () => {
   const before = { ...voices.a };
   emit('voice:retuned', { voiceId: 'a', midiNote: 64, glideTime: 0.2 });
   expect(voices.a).toEqual({ ...before, midiNote: 64, glideTime: 0.2 });
+  disconnect();
+});
+
+test('grain reports replace a known voice grains as reported', () => {
+  const grain = { position: 0.25, start: 0.2, gain: 0.5, pan: -0.3, detuneCents: 4 };
+  const { player, emit } = fakePlayer();
+  const disconnect = connectPlayback(player);
+
+  emit('voice:grains', { voiceId: 'unknown', grains: [grain] });
+  expect(voices.unknown).toBeUndefined();
+
+  emit('voice:started', { voiceId: 'a', midiNote: 60 });
+  emit('voice:grains', { voiceId: 'a', grains: [grain] });
+  expect(voices.a?.grains).toEqual([grain]);
+  emit('voice:grains', { voiceId: 'a', grains: [] });
+  expect(voices.a?.grains).toEqual([]);
+
   disconnect();
 });

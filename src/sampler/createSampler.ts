@@ -7,7 +7,7 @@ import {
   samplerParams,
   type SamplePlayer,
   type SamplerParams,
-  type SupportedWaveform,
+  type OscillatorWaveform,
 } from '@kidlib/web-audio';
 import { showToast } from '@/ui/Toast';
 import { stopSequence } from '@/sequence/sequenceTransport';
@@ -74,7 +74,7 @@ export function createSampler(options: SamplerOptions) {
   const [audioInitialized, setAudioInitialized] = createSignal(false);
   const [sampleLoaded, setSampleLoaded] = createSignal(false);
   const [samplerError, setSamplerError] = createSignal<string | null>(null);
-  const [amWaveform, setAmWaveform] = createSignal<SupportedWaveform>('square');
+  const [amWaveform, setAmWaveform] = createSignal<OscillatorWaveform>('square');
 
   createEffect(() => {
     samplePlayer()?.setModulationWaveform('AM', amWaveform());

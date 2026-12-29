@@ -36,7 +36,10 @@ const clamp = (value: number, min: number, max: number) => Math.min(max, Math.ma
 // point times are not strictly increasing.
 const MIN_POINT_GAP = 1e-3;
 
-/** Adds a point in time order and keeps point-index references attached. */
+/**
+ * Adds a point in time order and keeps point-index references attached. A bent segment's
+ * tension is shared out by time, so a point added on the line leaves the shape as it was.
+ */
 export function addPoint(
   state: EnvelopeConfig,
   time: number,
@@ -49,13 +52,18 @@ export function addPoint(
   const point = {
     time: clamp(time, minTime, maxTime),
     value: clamp(value, minValue, maxValue),
-    curve: 'exponential' as const,
   };
   if (points.some((existing) => Math.abs(existing.time - point.time) < MIN_POINT_GAP)) return state;
   const followingIndex = points.findIndex((candidate) => candidate.time > point.time);
   const index = followingIndex === -1 ? points.length : followingIndex;
   const nextPoints = [...points];
   nextPoints.splice(index, 0, point);
+  const from = points[index - 1];
+  if (from?.tension) {
+    const before = (point.time - from.time) / (points[index].time - from.time);
+    nextPoints[index - 1] = { ...from, tension: from.tension * before };
+    nextPoints[index] = { ...point, tension: from.tension * (1 - before) };
+  }
 
   return {
     ...state,
@@ -127,4 +135,37 @@ export function movePoint(
       points: nextPoints,
     },
   };
+}
+
+// The package allows 100, but past this the bend is already close to a corner.
+const MAX_TENSION = 10;
+
+/**
+ * Bends the segment after point `index` so its middle moves by `deltaValue` from where
+ * `startTension` puts it. A flat segment has nothing to bend.
+ */
+export function bendSegment(
+  state: EnvelopeConfig,
+  index: number,
+  startTension: number,
+  deltaValue: number,
+): EnvelopeConfig {
+  const { points } = state.shape;
+  const from = points[index];
+  const to = points[index + 1];
+  if (!from || !to || from.value === to.value) return state;
+
+  // A tension k puts the segment's middle 1 / (1 + e^(-k / 2)) of the way to the next value.
+  const middle = 1 / (1 + Math.exp(-startTension / 2)) + deltaValue / (to.value - from.value);
+  const tension =
+    middle <= 0
+      ? -MAX_TENSION
+      : middle >= 1
+        ? MAX_TENSION
+        : clamp(2 * Math.log(middle / (1 - middle)), -MAX_TENSION, MAX_TENSION);
+  if (tension === (from.tension ?? 0)) return state;
+
+  const nextPoints = [...points];
+  nextPoints[index] = { ...from, tension };
+  return { ...state, shape: { ...state.shape, points: nextPoints } };
 }

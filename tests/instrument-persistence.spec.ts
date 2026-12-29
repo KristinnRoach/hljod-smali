@@ -115,6 +115,38 @@ test.describe('instrument persistence', () => {
     await expect.poll(() => shape.getAttribute('points')).toBe(savedShape);
   });
 
+  test('loop until release and pitch toggles are restored with the instrument', async ({
+    page,
+  }) => {
+    const loopUntilRelease = page.getByRole('button', { name: 'Loop until release' });
+    const pitch = page.getByRole('button', { name: 'Toggle Pitch' });
+    const readPlayer = () =>
+      page.evaluate(() => {
+        const player = (window as any).getSamplePlayer();
+        return [player.loopUntilRelease, player.getPitchKeytrack()];
+      });
+
+    await loopUntilRelease.click();
+    await pitch.click();
+    await expect.poll(readPlayer).toEqual([true, 0]);
+
+    await page.getByTitle('Toggle Toolbar').click();
+    await page.getByTitle('Save instrument').click();
+    await page.getByPlaceholder('Instrument Name').press('Enter');
+    await expect(page.getByText('Saved “Instrument 1”')).toBeVisible();
+
+    await loopUntilRelease.click();
+    await pitch.click();
+    await expect.poll(readPlayer).toEqual([false, 1]);
+
+    await page.getByTitle('View saved instruments').click();
+    await page.locator('.instrument-name', { hasText: 'Instrument 1' }).click();
+
+    await expect.poll(readPlayer).toEqual([true, 0]);
+    await expect(loopUntilRelease).toHaveAttribute('aria-pressed', 'true');
+    await expect(pitch).toHaveAttribute('aria-pressed', 'false');
+  });
+
   test('working envelope settings survive a reload', async ({ page }) => {
     await page.evaluate(() => {
       const player = (window as any).getSamplePlayer();

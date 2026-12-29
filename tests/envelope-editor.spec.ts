@@ -125,3 +125,28 @@ test('sample markers under the envelope stay draggable', async ({ page }) => {
   });
   expect(markerIsHit).toBe(true);
 });
+
+test('Alt-dragging a segment bends only that segment', async ({ page }) => {
+  const svg = page.locator('svg').filter({ has: page.locator('[data-point]') });
+  const points = () =>
+    page.evaluate(() => (window as any).getSamplePlayer().getEnvelope('amp').shape.points);
+  const before = await points();
+  const bounds = (await svg.boundingBox())!;
+  const x = bounds.x + (bounds.width * (before[1].time + before[2].time)) / 2 / before.at(-1).time;
+  const y = bounds.y + bounds.height / 2;
+
+  await page.keyboard.down('Alt');
+  await page.mouse.move(x, y);
+  await page.mouse.down();
+  await page.mouse.move(x, y - 10, { steps: 3 });
+  await page.mouse.up();
+  await page.keyboard.up('Alt');
+
+  // Up on a falling segment holds it high for longer, which is a lower tension.
+  await expect.poll(async () => (await points())[1].tension).toBeLessThan(4);
+  const after = await points();
+  expect(after[1]).toMatchObject({ time: before[1].time, value: before[1].value });
+  expect(after.filter((_: unknown, index: number) => index !== 1)).toEqual(
+    before.filter((_: unknown, index: number) => index !== 1),
+  );
+});

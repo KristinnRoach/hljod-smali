@@ -1,5 +1,3 @@
-import type { SupportedWaveform } from '@kidlib/web-audio';
-
 import sineIcon from '@/assets/waveforms/sine.svg';
 import sawtoothIcon from '@/assets/waveforms/sawtooth.svg';
 import triangleIcon from '@/assets/waveforms/triangle.svg';
@@ -18,7 +16,7 @@ import warmPadIcon from '@/assets/waveforms/warmpad.svg';
 import whiteNoiseIcon from '@/assets/waveforms/white.svg';
 import styles from './WaveformIcon.module.css';
 
-const ICONS: Record<SupportedWaveform, string> = {
+const ICONS = {
   sine: sineIcon,
   sawtooth: sawtoothIcon,
   triangle: triangleIcon,
@@ -35,10 +33,12 @@ const ICONS: Record<SupportedWaveform, string> = {
   supersaw: supersawIcon,
   'warm-pad': warmPadIcon,
   'white-noise': whiteNoiseIcon,
-};
+} as const;
+
+export type WaveformIconName = keyof typeof ICONS;
 
 type WaveformIconProps = {
-  waveform: SupportedWaveform;
+  waveform: WaveformIconName;
   class?: string;
 };
 

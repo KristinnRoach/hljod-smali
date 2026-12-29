@@ -1,5 +1,6 @@
 import { createEffect, createSignal, type Component, type JSX } from 'solid-js';
-import type { SamplePlayer } from '@kidlib/web-audio';
+import type { SamplePlayer, SamplerParamKey } from '@kidlib/web-audio';
+import { samplerParamValues, setSamplerParamValue } from './samplerParamState';
 import styles from './SamplerToggles.module.css';
 import iconButton from '@/ui/iconButton.module.css';
 import tooltip from '@/ui/tooltip';
@@ -12,11 +13,9 @@ import tooltip from '@/ui/tooltip';
  * components below draws it is a call-site decision -- SamplerToggle for a
  * labelled switch, SamplerIconToggle for a bare icon button.
  */
-interface SamplerToggleDescriptor {
+type SamplerToggleDescriptor = {
   label: string;
-  defaultValue: boolean;
   render: (enabled: boolean) => JSX.Element;
-  apply: (player: SamplePlayer, enabled: boolean) => void;
   /**
    * Dim the icon when off. On by default, because most icon toggles draw the
    * same glyph either way and the colour is the only state there is. Set false
@@ -26,7 +25,11 @@ interface SamplerToggleDescriptor {
   dimWhenOff?: boolean;
   /** Custom tooltip explaining the toggle; replaces the native title. */
   tooltip?: string;
-}
+} & (
+  | { defaultValue: boolean; apply: (player: SamplePlayer, enabled: boolean) => void }
+  /** State lives in the param store (on = 1, off = 0), so it is saved and loaded with instruments. */
+  | { storedParam: SamplerParamKey }
+);
 
 const LoopIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 1.6 24 20.747" fill="currentColor">
@@ -153,6 +156,12 @@ const samplerToggles = {
     apply: (player, enabled) => player.setStartFromLoop(enabled),
     tooltip: 'Start notes from the loop start instead of the trim start',
   },
+  loopUntilRelease: {
+    label: 'Loop until release',
+    storedParam: 'loopUntilRelease',
+    render: () => '↦',
+    tooltip: 'Exit the loop on note release and play through to the trim end',
+  },
   legato: {
     label: 'Toggle Legato',
     defaultValue: false,
@@ -172,9 +181,8 @@ const samplerToggles = {
   },
   pitch: {
     label: 'Toggle Pitch',
-    defaultValue: true,
+    storedParam: 'pitchKeytrack',
     render: () => <PitchIcon />,
-    apply: (player, enabled) => player.setPitchEnabled(enabled),
   },
 } as const satisfies Record<string, SamplerToggleDescriptor>;
 
@@ -186,9 +194,19 @@ interface SamplerToggleProps {
   class?: string;
 }
 
-/** Descriptor lookup plus the local on/off state, pushed to the player. */
+/** Descriptor lookup plus the on/off state: from the param store, or local and pushed to the player. */
 const useToggle = (props: SamplerToggleProps) => {
   const descriptor: SamplerToggleDescriptor = samplerToggles[props.param];
+
+  if ('storedParam' in descriptor) {
+    const { storedParam } = descriptor;
+    return {
+      descriptor,
+      enabled: () => samplerParamValues()[storedParam] !== 0,
+      setEnabled: (enabled: boolean) => setSamplerParamValue(storedParam, enabled ? 1 : 0),
+    };
+  }
+
   const [enabled, setEnabled] = createSignal(descriptor.defaultValue);
 
   createEffect(() => {
@@ -240,7 +258,7 @@ export const SamplerIconToggle: Component<SamplerToggleProps> = (props) => {
       aria-pressed={enabled()}
       disabled={!props.player}
       class={`${iconButton.button} ${enabled() || descriptor.dimWhenOff === false ? '' : iconButton.off} ${props.player ? '' : iconButton.disabled} ${props.class || ''}`}
-      onClick={() => setEnabled((current) => !current)}
+      onClick={() => setEnabled(!enabled())}
     >
       {descriptor.render(enabled())}
     </button>

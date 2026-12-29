@@ -230,6 +230,20 @@ option:checked {
   justify-content: center;
 }
 
+/* Knob row under the waveform, sized to the plot so it never widens the env column. */
+.waveform-knobs {
+  display: flex;
+  justify-content: flex-start;
+  align-items: flex-start;
+  gap: 1rem;
+  padding: 0.5rem 0.5rem 0 0.5rem;
+}
+
+/* ponytail: temp hack to pack the grain knobs tighter than ParamKnob's 6em min-width. */
+.waveform-knobs > .compact-knob {
+  min-width: 4em;
+}
+
 /* Columns differ a lot in width here, so size them to content instead of 1fr. */
 .loop-group > .knob-grid {
   grid-auto-columns: auto;
