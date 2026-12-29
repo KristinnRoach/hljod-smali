@@ -37,11 +37,13 @@ const withInput = async <T>(
   player: SamplePlayer,
   run: (input: RecorderInput) => Promise<T>,
 ): Promise<T> => {
+  const chosen = input(player);
+  const usedDeviceId = chosen.type === 'microphone' ? chosen.deviceId : undefined;
   try {
-    return await run(input(player));
+    return await run(chosen);
   } catch (error) {
     const deviceGone = (error as Error | undefined)?.name === 'OverconstrainedError';
-    if (!deviceGone || !recorderInputDeviceId()) throw error;
+    if (!deviceGone || !usedDeviceId || recorderInputDeviceId() !== usedDeviceId) throw error;
     setRecorderInputDeviceId('');
     return run(input(player));
   }

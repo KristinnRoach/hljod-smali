@@ -48,9 +48,13 @@ export const [zoomScaledParams, setZoomScaledParams] = persistedSignal<readonly 
   [],
   (stored) =>
     Array.isArray(stored)
-      ? stored.filter(
-          (key): key is SamplerParamKey => typeof key === 'string' && key in samplerParams,
-        )
+      ? [
+          ...new Set(
+            stored.filter(
+              (key): key is SamplerParamKey => typeof key === 'string' && key in samplerParams,
+            ),
+          ),
+        ]
       : undefined,
 );
 
