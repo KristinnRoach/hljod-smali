@@ -128,3 +128,67 @@ test('Play previews the last take and stops', async ({ page }) => {
   await page.getByRole('button', { name: 'Stop take' }).click();
   await expect(play).toBeEnabled();
 });
+
+test('a recorded take is not attributed to the previously loaded instrument', async ({ page }) => {
+  const readWorkingRef = () =>
+    page.evaluate(
+      () =>
+        new Promise<unknown>((resolve, reject) => {
+          const req = indexedDB.open('SampleDatabase');
+          req.onerror = () => reject(req.error);
+          req.onsuccess = () => {
+            const opened = req.result;
+            const get = opened
+              .transaction('workingSample', 'readonly')
+              .objectStore('workingSample')
+              .get('current');
+            get.onsuccess = () => {
+              opened.close();
+              resolve(get.result?.ref);
+            };
+          };
+        }),
+    );
+  const builtin = page.locator('.instrument-select-button', { hasText: 'Default' });
+
+  await page.goto('/');
+  const record = page.getByRole('button', { name: 'Record Sample' });
+  await expect(record).toBeEnabled();
+  await expect.poll(readWorkingRef).toEqual({ kind: 'builtin' });
+  await expect(builtin).toHaveAttribute('aria-current', 'true');
+
+  await record.click();
+  await page.evaluate(() => ((window as any).recordingTestInput.gain.gain.value = 0.2));
+  await expect(record).toHaveAttribute('data-state', 'RECORDING');
+  await expect
+    .poll(() => page.evaluate(() => (window as any).recordingTestInput.context.currentTime))
+    .toBeGreaterThan(0.5);
+  await record.click();
+
+  await expect.poll(readWorkingRef).toBeNull();
+  await expect(builtin).not.toHaveAttribute('aria-current', 'true');
+
+  await page.reload();
+  await expect(record).toBeEnabled();
+  await expect(builtin).not.toHaveAttribute('aria-current', 'true');
+});
+
+test('a stored input device that is gone falls back to the default input', async ({ page }) => {
+  await page.addInitScript(() => {
+    localStorage.setItem('recorder:input-device', '"unplugged"');
+    const getDefaultInput = navigator.mediaDevices.getUserMedia.bind(navigator.mediaDevices);
+    navigator.mediaDevices.getUserMedia = async (constraints) => {
+      if ((constraints?.audio as MediaTrackConstraints | undefined)?.deviceId) {
+        throw new OverconstrainedError('deviceId');
+      }
+      return getDefaultInput(constraints);
+    };
+  });
+  await page.goto('/');
+  const record = page.getByRole('button', { name: 'Record Sample' });
+  await expect(record).toBeEnabled();
+
+  await record.click();
+  await expect(record).toHaveAttribute('data-state', 'ARMED');
+  expect(await page.evaluate(() => localStorage.getItem('recorder:input-device'))).toBe('""');
+});

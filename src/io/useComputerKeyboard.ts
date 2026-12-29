@@ -2,8 +2,8 @@ import { type Accessor, type Setter, createSignal, onCleanup, onMount } from 'so
 import type { KeyMap, SamplePlayer } from '@kidlib/web-audio';
 import { playNote, releaseNote } from './noteInput';
 
-const MIN_OCTAVE_OFFSET = -3;
-const MAX_OCTAVE_OFFSET = 3;
+export const MIN_OCTAVE_OFFSET = -3;
+export const MAX_OCTAVE_OFFSET = 3;
 
 type ComputerKeyboardOptions = {
   player: Accessor<SamplePlayer | null>;
