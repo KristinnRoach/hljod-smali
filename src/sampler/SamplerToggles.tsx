@@ -158,7 +158,6 @@ const samplerToggles = {
     defaultValue: false,
     render: () => '↦',
     apply: (player, enabled) => {
-      // @ts-expect-error ships in the next @kidlib/web-audio
       player.setLoopUntilRelease(enabled);
     },
     tooltip: 'Exit the loop on note release and play through to the trim end',
@@ -185,7 +184,6 @@ const samplerToggles = {
     defaultValue: true,
     render: () => <PitchIcon />,
     apply: (player, enabled) => {
-      // @ts-expect-error ships in the next @kidlib/web-audio
       player.setPitchKeytrack(enabled ? 1 : 0);
     },
   },
