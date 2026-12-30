@@ -52,8 +52,11 @@ type SamplerOptions = {
   onSampleLoaded: () => void;
 };
 
+type LoadAudioOptions = Parameters<SamplePlayer['loadAudio']>[1];
+
 type SampleSource = {
   sample: Parameters<SamplePlayer['loadAudio']>[0];
+  options?: LoadAudioOptions;
   ref: InstrumentRef | null;
 };
 
@@ -108,7 +111,7 @@ export function createSampler(options: SamplerOptions) {
       // Set before the load: `sample:loaded` fires inside it and persists
       // whatever is here alongside the sample. Rolled back if the load throws.
       setLoadedRef(source.ref);
-      await player.loadAudio(source.sample, { skipPreProcessing: false });
+      await player.loadAudio(source.sample, source.options ?? { skipPreProcessing: false });
       onLoaded?.(player, source);
       return true;
     } catch (error) {
@@ -130,6 +133,15 @@ export function createSampler(options: SamplerOptions) {
       return;
     }
     await loadSample(file.name, async () => ({ sample: await file.arrayBuffer(), ref: null }));
+  };
+
+  /** Loads a recorded take as the current sample. */
+  const loadRecordedSample = async (sample: AudioBuffer, options: LoadAudioOptions) => {
+    if (instrumentLoading()) {
+      console.error('Loading recorded sample failed: another sample is loading');
+      return;
+    }
+    await loadSample('Recorded take', async () => ({ sample, options, ref: null }));
   };
 
   /** Resolves true once the instrument is loaded. */
@@ -389,6 +401,7 @@ export function createSampler(options: SamplerOptions) {
     amWaveform,
     setAmWaveform,
     loadFile,
+    loadRecordedSample,
     loadLibraryInstrument,
     crop,
     commitPitch,

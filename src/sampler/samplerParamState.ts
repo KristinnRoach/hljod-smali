@@ -1,4 +1,3 @@
-import { createSignal } from 'solid-js';
 import { createStore } from 'solid-js/store';
 import {
   samplerParams,
@@ -6,6 +5,7 @@ import {
   type SamplerParams,
   type SamplerParamValues,
 } from '@kidlib/web-audio';
+import { oneOf, persistedSignal } from '@/lib/persistedSignal';
 
 const DRAFT_STORAGE_KEY = 'play:working-param-draft:v1';
 
@@ -37,14 +37,26 @@ const [paramValueStore, setParamValueStore] = createStore<SamplerParamValues>(lo
 
 export const samplerParamValues = () => paramValueStore;
 
-export const [loopDurationLocked, setLoopDurationLocked] = createSignal(false);
+export const [loopDurationLocked, setLoopDurationLocked] = persistedSignal(
+  'sampler:loop-duration-locked',
+  false,
+  oneOf([true, false]),
+);
 
-export const [zoomScaledParams, setZoomScaledParams] = createSignal<readonly SamplerParamKey[]>([
-  // 'trimStart',
-  // 'trimEnd',
-  // 'loopStart',
-  // 'loopEnd',
-]);
+export const [zoomScaledParams, setZoomScaledParams] = persistedSignal<readonly SamplerParamKey[]>(
+  'sampler:zoom-scaled-params',
+  [],
+  (stored) =>
+    Array.isArray(stored)
+      ? [
+          ...new Set(
+            stored.filter(
+              (key): key is SamplerParamKey => typeof key === 'string' && key in samplerParams,
+            ),
+          ),
+        ]
+      : undefined,
+);
 
 type RangeConstraint = {
   /**

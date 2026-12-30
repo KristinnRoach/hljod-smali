@@ -8,6 +8,7 @@ import Toolbar from '@/toolbar/Toolbar';
 
 import { handleExpandCollapseClick } from '@/lib/expandCollapse';
 import { showToast, ToastViewport } from '@/ui/Toast';
+import { oneOf, persistedSignal } from '@/lib/persistedSignal';
 import { fitZoom } from '@/lib/fitZoom';
 import { useFileDrop } from '@/lib/useFileDrop';
 import { useMidi } from '@/io/useMidi';
@@ -40,7 +41,11 @@ import KeymapSelect from '@/io/KeymapSelect';
 import PianoKeyboard from '@/io/PianoKeyboard';
 import RootNoteSelect, { ROOT_NOTES, type RootNote } from '@/io/RootNoteSelect';
 import SamplerStatus from '@/sampler/SamplerStatus';
-import { useComputerKeyboard } from '@/io/useComputerKeyboard';
+import {
+  MAX_OCTAVE_OFFSET,
+  MIN_OCTAVE_OFFSET,
+  useComputerKeyboard,
+} from '@/io/useComputerKeyboard';
 import SampleControls from '@/sampler/SampleControls';
 import RecordControls from '@/recorder/RecordControls';
 import ModulationWaveformSelect from '@/sampler/ModulationWaveformSelect';
@@ -69,9 +74,27 @@ const App: Component = () => {
 
   const [sidebarOpen, setSidebarOpen] = createSignal(false);
   const [sidebarSection, setSidebarSection] = createSignal<'menu' | 'instruments'>('instruments');
-  const [keymapKey, setKeymapKey] = createSignal<KeymapKey>(DEFAULT_KEYMAP_KEY);
-  const [keyboardOctaveOffset, setKeyboardOctaveOffset] = createSignal(0);
-  const [rootNote, setRootNote] = createSignal<RootNote>('C');
+  const [keymapKey, setKeymapKey] = persistedSignal<KeymapKey>(
+    'keyboard:keymap',
+    DEFAULT_KEYMAP_KEY,
+    oneOf(Object.keys(keymaps) as KeymapKey[]),
+  );
+  const [keyboardOctaveOffset, setKeyboardOctaveOffset] = persistedSignal(
+    'keyboard:octave-offset',
+    0,
+    (stored) =>
+      typeof stored === 'number' &&
+      Number.isInteger(stored) &&
+      stored >= MIN_OCTAVE_OFFSET &&
+      stored <= MAX_OCTAVE_OFFSET
+        ? stored
+        : undefined,
+  );
+  const [rootNote, setRootNote] = persistedSignal<RootNote>(
+    'keyboard:root-note',
+    'C',
+    oneOf(ROOT_NOTES),
+  );
 
   // Root note is a local MIDI offset on the keymap. Tuning stays in transpose and fineTune.
   const keymap = createMemo(() => {
@@ -304,7 +327,7 @@ const App: Component = () => {
               onFile={sampler.loadFile}
             />
 
-            <RecordControls player={samplePlayer()} />
+            <RecordControls player={samplePlayer()} loadTake={sampler.loadRecordedSample} />
 
             <fieldset id="space-group" class="control-group space-group">
               <legend class="expandable-legend">Space</legend>

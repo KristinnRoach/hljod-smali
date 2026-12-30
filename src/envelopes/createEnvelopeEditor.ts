@@ -1,10 +1,16 @@
 import { createEffect, createSignal, onCleanup } from 'solid-js';
 import type { SampleEnvelopeId, EnvelopeConfig, SamplePlayer } from '@kidlib/web-audio';
+import { persistedSignal } from '@/lib/persistedSignal';
 import { envelopeAxis } from './envelopeState';
 
 /** Selected envelope state, shared by `EnvelopeControls` and a `PointEnvelopeEditor` plot layer. */
 export function createEnvelopeEditor(player: () => SamplePlayer | null) {
-  const [envId, setEnvId] = createSignal<SampleEnvelopeId>('amp');
+  const [envId, setEnvId] = persistedSignal<SampleEnvelopeId>(
+    'envelopes:selected',
+    'amp',
+    // `read` replaces an id the player does not have.
+    (stored) => (typeof stored === 'string' && stored ? (stored as SampleEnvelopeId) : undefined),
+  );
   const [state, setState] = createSignal<EnvelopeConfig | null>(null);
   const [sampleDuration, setSampleDuration] = createSignal(1);
   const [envIds, setEnvIds] = createSignal<readonly SampleEnvelopeId[]>([]);

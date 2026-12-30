@@ -1,6 +1,6 @@
 import { Show, type Component } from 'solid-js';
 import type { SamplePlayer } from '@kidlib/web-audio';
-import { createSampleRecorder } from './createSampleRecorder';
+import { createSampleRecorder, type LoadTake } from './createSampleRecorder';
 import { RecordButton } from './RecordButton';
 import { ThresholdMeter } from './ThresholdMeter';
 import { Waveform } from './Waveform';
@@ -20,8 +20,11 @@ import styles from './Recorder.module.css';
 const SHOW_WAVEFORM = false;
 
 /** Records a new sample into the sampler. */
-export const Recorder: Component<{ player: SamplePlayer | null }> = (props) => {
-  const recorder = createSampleRecorder(() => props.player);
+export const Recorder: Component<{ player: SamplePlayer | null; loadTake: LoadTake }> = (props) => {
+  const recorder = createSampleRecorder(
+    () => props.player,
+    (take, options) => props.loadTake(take, options),
+  );
   return (
     <div class={styles.recorder} role="group" aria-label="Sample recorder">
       <div class={styles.buttons}>

@@ -6,10 +6,21 @@ import {
   type RecorderInput,
   type SamplePlayer,
 } from '@kidlib/web-audio';
-import { recorderInputDeviceId, recorderInputSource } from './recorderSettings';
+import {
+  recorderInputDeviceId,
+  recorderInputSource,
+  recorderThreshold,
+  setRecorderInputDeviceId,
+  setRecorderThreshold,
+} from './recorderSettings';
 import { getPlayerAudioContext } from '@/sampler/samplePlayer';
 
 export type SampleRecorder = ReturnType<typeof createSampleRecorder>;
+
+export type LoadTake = (
+  take: AudioBuffer,
+  options: Parameters<SamplePlayer['loadAudio']>[1],
+) => Promise<unknown>;
 
 /** Preprocessing for recorded takes. Empty means the library defaults (full chain). */
 const RECORDING_PREPROCESS: Parameters<SamplePlayer['loadAudio']>[1] = {};
@@ -19,6 +30,23 @@ const input = (player: SamplePlayer): RecorderInput => {
   if (recorderInputSource() === 'share')
     return { type: 'display', options: { video: { displaySurface: 'monitor' } } }; // displaySurface: 'monitor'| 'window' | 'browser'
   return { type: 'microphone', deviceId: recorderInputDeviceId() || undefined };
+};
+
+/** Runs with the chosen input. A stored device that is gone is forgotten for the default one. */
+const withInput = async <T>(
+  player: SamplePlayer,
+  run: (input: RecorderInput) => Promise<T>,
+): Promise<T> => {
+  const chosen = input(player);
+  const usedDeviceId = chosen.type === 'microphone' ? chosen.deviceId : undefined;
+  try {
+    return await run(chosen);
+  } catch (error) {
+    const deviceGone = (error as Error | undefined)?.name === 'OverconstrainedError';
+    if (!deviceGone || !usedDeviceId || recorderInputDeviceId() !== usedDeviceId) throw error;
+    setRecorderInputDeviceId('');
+    return run(input(player));
+  }
 };
 
 const WAVE_POINTS = 48;
@@ -38,13 +66,14 @@ const wavePeaks = (buffer: AudioBuffer) => {
 };
 
 /**
- * Records takes into the player's sample. Call inside a component.
+ * Records takes and hands each one to `loadTake`. Call inside a component.
  * Esc discards a pending, armed or running take.
  */
-export const createSampleRecorder = (getPlayer: () => SamplePlayer | null) => {
+export const createSampleRecorder = (getPlayer: () => SamplePlayer | null, loadTake: LoadTake) => {
   const [state, setState] = createSignal<AudioRecorderState>('IDLE');
-  // Undefined until the first arm reports the Recorder's default for the input.
-  const [threshold, setThreshold] = createSignal<number>();
+  // What the last arm used. Kept out of storage: it can be the Recorder's default for one input.
+  const [armedThreshold, setArmedThreshold] = createSignal<number>();
+  const threshold = () => recorderThreshold() ?? armedThreshold();
   const [peak, setPeak] = createSignal(-Infinity);
   const [measuring, setMeasuring] = createSignal(false);
   const [take, setTake] = createSignal<AudioBuffer | null>(null);
@@ -64,7 +93,7 @@ export const createSampleRecorder = (getPlayer: () => SamplePlayer | null) => {
       if (state === 'RECORDING') setWave([]);
       if (state === 'IDLE') setPeak(-Infinity);
     });
-    rec.onMessage('record:armed', ({ thresholdDb }) => setThreshold(thresholdDb));
+    rec.onMessage('record:armed', ({ thresholdDb }) => setArmedThreshold(thresholdDb));
     rec.onMessage('record:level', ({ peakDb }) => {
       setPeak(peakDb);
       if (rec.state === 'RECORDING')
@@ -74,11 +103,7 @@ export const createSampleRecorder = (getPlayer: () => SamplePlayer | null) => {
     rec.onMessage('record:stop', ({ buffer }) => {
       setTake(buffer);
       setWave(wavePeaks(buffer));
-      if (!player.disposed) {
-        void player
-          .loadAudio(buffer, RECORDING_PREPROCESS)
-          .catch((error) => console.error('Loading recorded sample failed:', error));
-      }
+      if (!player.disposed) void loadTake(buffer, RECORDING_PREPROCESS);
     });
     rec.onMessage('record:error', ({ error }) => console.error('Recording failed:', error));
     onCleanup(() => {
@@ -94,23 +119,26 @@ export const createSampleRecorder = (getPlayer: () => SamplePlayer | null) => {
   /** Idle arms, armed starts now, recording stops. */
   const pressRecord = async () => {
     const player = getPlayer();
-    if (!recorder || !player) return;
+    const rec = recorder;
+    if (!rec || !player) return;
     try {
-      switch (recorder.state) {
+      switch (rec.state) {
         case 'IDLE':
         case 'MONITORING':
-          await recorder.arm({
-            input: input(player),
-            startThresholdDb: threshold(),
-            stopOnSilence: true,
-            metering: true,
-          });
+          await withInput(player, (input) =>
+            rec.arm({
+              input,
+              startThresholdDb: threshold(),
+              stopOnSilence: true,
+              metering: true,
+            }),
+          );
           break;
         case 'ARMED':
-          await recorder.start();
+          await rec.start();
           break;
         case 'RECORDING':
-          await recorder.stop();
+          await rec.stop();
       }
     } catch (error) {
       console.error('Recording failed:', error);
@@ -119,17 +147,18 @@ export const createSampleRecorder = (getPlayer: () => SamplePlayer | null) => {
 
   /** Applies to the next take, and to an armed one right away. */
   const setThresholdDb = (value: number) => {
-    setThreshold(value);
+    setRecorderThreshold(value);
     if (recorder?.state === 'ARMED') recorder.setStartThresholdDb(value);
   };
 
   /** Sets the threshold from the room's noise floor. Esc cancels. */
   const measure = async () => {
     const player = getPlayer();
-    if (!recorder || !player || measuring()) return;
+    const rec = recorder;
+    if (!rec || !player || measuring()) return;
     setMeasuring(true);
     try {
-      const result = await recorder.measureNoiseFloor({ input: input(player) });
+      const result = await withInput(player, (input) => rec.measureNoiseFloor({ input }));
       if (result) setThresholdDb(Math.round(result.startThresholdDb));
     } catch (error) {
       console.error('Measuring noise floor failed:', error);
