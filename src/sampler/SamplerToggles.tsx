@@ -1,6 +1,6 @@
 import { createEffect, createSignal, type Component, type JSX } from 'solid-js';
-import type { SamplePlayer, SamplerParamKey } from '@kidlib/web-audio';
-import { samplerParamValues, setSamplerParamValue } from './samplerParamState';
+import type { SamplePlayer, SamplerParams } from '@kidlib/web-audio';
+import { restoreSamplerParamValues, samplerParamValues } from './samplerParamState';
 import styles from './SamplerToggles.module.css';
 import iconButton from '@/ui/iconButton.module.css';
 import tooltip from '@/ui/tooltip';
@@ -25,11 +25,13 @@ type SamplerToggleDescriptor = {
   dimWhenOff?: boolean;
   /** Custom tooltip explaining the toggle; replaces the native title. */
   tooltip?: string;
-} & (
-  | { defaultValue: boolean; apply: (player: SamplePlayer, enabled: boolean) => void }
-  /** State lives in the param store (on = 1, off = 0), so it is saved and loaded with instruments. */
-  | { storedParam: SamplerParamKey }
-);
+} &
+  /** Params to set for each state. They are saved and loaded with instruments. */
+  (
+    | { on: SamplerParams; off: SamplerParams }
+    /** Performance controls, not saved. */
+    | { defaultValue: boolean; apply: (player: SamplePlayer, enabled: boolean) => void }
+  );
 
 const LoopIcon = () => (
   <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 1.6 24 20.747" fill="currentColor">
@@ -102,39 +104,51 @@ const LegatoIcon = () => (
 const samplerToggles = {
   timestretch: {
     label: 'Timestretch',
-    defaultValue: false,
     render: (enabled) => (enabled ? 'Warp' : 'RePitch'),
-    apply: (player, enabled) => player.setTimestretchMode(enabled ? 'period' : 'off'), // period | off
+    // @ts-expect-error ships in the next @kidlib/web-audio
+    on: { timestretchMode: 'period' },
+    // @ts-expect-error ships in the next @kidlib/web-audio
+    off: { timestretchMode: 'off' },
   },
   panDrift: {
     label: 'Pan drift',
-    defaultValue: true,
     render: (enabled) => (enabled ? '◐' : '○'),
-    apply: (player, enabled) => player.setPanDriftEnabled(enabled),
+    // @ts-expect-error ships in the next @kidlib/web-audio
+    on: { panDrift: true },
+    // @ts-expect-error ships in the next @kidlib/web-audio
+    off: { panDrift: false },
   },
   feedbackMode: {
     label: 'Feedback mode',
-    defaultValue: true,
     render: (enabled) => (enabled ? 'Poly' : 'Mono'),
-    apply: (player, enabled) => player.setFeedbackMode(enabled ? 'polyphonic' : 'monophonic'),
+    // @ts-expect-error ships in the next @kidlib/web-audio
+    on: { feedbackMode: 'polyphonic' },
+    // @ts-expect-error ships in the next @kidlib/web-audio
+    off: { feedbackMode: 'monophonic' },
   },
   gainLFOSync: {
     label: 'Amp LFO sync',
-    defaultValue: false,
     render: (enabled) => (enabled ? 'Sync' : 'Free'),
-    apply: (player, enabled) => player.syncLFOsToNoteFreq('gain-lfo', enabled),
+    // @ts-expect-error ships in the next @kidlib/web-audio
+    on: { gainLFOSync: true },
+    // @ts-expect-error ships in the next @kidlib/web-audio
+    off: { gainLFOSync: false },
   },
   pitchLFOSync: {
     label: 'Pitch LFO sync',
-    defaultValue: false,
     render: (enabled) => (enabled ? 'Sync' : 'Free'),
-    apply: (player, enabled) => player.syncLFOsToNoteFreq('pitch-lfo', enabled),
+    // @ts-expect-error ships in the next @kidlib/web-audio
+    on: { pitchLFOSync: true },
+    // @ts-expect-error ships in the next @kidlib/web-audio
+    off: { pitchLFOSync: false },
   },
   playbackDirection: {
     label: 'Toggle Playback Direction',
-    defaultValue: false,
     render: (enabled) => (enabled ? <ReverseIcon /> : <ForwardIcon />),
-    apply: (player, enabled) => player.setPlaybackDirection(enabled ? 'reverse' : 'forward'),
+    // @ts-expect-error ships in the next @kidlib/web-audio
+    on: { playbackDirection: 'reverse' },
+    // @ts-expect-error ships in the next @kidlib/web-audio
+    off: { playbackDirection: 'forward' },
     dimWhenOff: false,
   },
   loopLock: {
@@ -145,33 +159,42 @@ const samplerToggles = {
   },
   pingPong: {
     label: 'Ping-pong loop',
-    defaultValue: false,
     render: () => '⇄',
-    apply: (player, enabled) => player.setLoopPingPong(enabled),
+    // @ts-expect-error ships in the next @kidlib/web-audio
+    on: { loopPingPong: true },
+    // @ts-expect-error ships in the next @kidlib/web-audio
+    off: { loopPingPong: false },
   },
   startFromLoop: {
     label: 'Start from loop',
-    defaultValue: false,
     render: () => '⇥',
-    apply: (player, enabled) => player.setStartFromLoop(enabled),
+    // @ts-expect-error ships in the next @kidlib/web-audio
+    on: { startFromLoop: true },
+    // @ts-expect-error ships in the next @kidlib/web-audio
+    off: { startFromLoop: false },
     tooltip: 'Start notes from the loop start instead of the trim start',
   },
   loopUntilRelease: {
     label: 'Loop until release',
-    storedParam: 'loopUntilRelease',
     render: () => '↦',
+    // @ts-expect-error ships in the next @kidlib/web-audio
+    on: { loopUntilRelease: true },
+    // @ts-expect-error ships in the next @kidlib/web-audio
+    off: { loopUntilRelease: false },
     tooltip: 'Exit the loop on note release and play through to the trim end',
   },
   legato: {
     label: 'Toggle Legato',
-    defaultValue: false,
     render: () => <LegatoIcon />,
-    apply: (player, enabled) =>
-      player.setLegato(
-        enabled
-          ? { mode: 'always', interval: [-6, 6], glide: 'legato' }
-          : { mode: 'off', glide: 'always' },
-      ),
+    on: {
+      // @ts-expect-error ships in the next @kidlib/web-audio
+      legatoMode: 'always',
+      legatoGlide: 'legato',
+      legatoIntervalMin: -6,
+      legatoIntervalMax: 6,
+    },
+    // @ts-expect-error ships in the next @kidlib/web-audio
+    off: { legatoMode: 'off', legatoGlide: 'always' },
   },
   holdLock: {
     label: 'Toggle Hold Locked',
@@ -181,8 +204,9 @@ const samplerToggles = {
   },
   pitch: {
     label: 'Toggle Pitch',
-    storedParam: 'pitchKeytrack',
     render: () => <PitchIcon />,
+    on: { pitchKeytrack: 1 },
+    off: { pitchKeytrack: 0 },
   },
 } as const satisfies Record<string, SamplerToggleDescriptor>;
 
@@ -196,14 +220,17 @@ interface SamplerToggleProps {
 
 /** Descriptor lookup plus the on/off state: from the param store, or local and pushed to the player. */
 const useToggle = (props: SamplerToggleProps) => {
+  // @ts-expect-error ships in the next @kidlib/web-audio
   const descriptor: SamplerToggleDescriptor = samplerToggles[props.param];
 
-  if ('storedParam' in descriptor) {
-    const { storedParam } = descriptor;
+  if ('on' in descriptor) {
+    const { on, off } = descriptor;
+    const offKeys = Object.keys(off) as (keyof SamplerParams)[];
     return {
       descriptor,
-      enabled: () => samplerParamValues()[storedParam] !== 0,
-      setEnabled: (enabled: boolean) => setSamplerParamValue(storedParam, enabled ? 1 : 0),
+      // Off only when every value matches, so a value between the two shows as on.
+      enabled: () => offKeys.some((key) => samplerParamValues()[key] !== off[key]),
+      setEnabled: (enabled: boolean) => restoreSamplerParamValues(enabled ? on : off),
     };
   }
 

@@ -3,14 +3,12 @@
 // (volume-knob, feedback-knob, ...) from audio-components.
 import { Component, createEffect, createSignal, onCleanup, Show } from 'solid-js';
 
-import {
-  samplerParams,
-  type SamplerParamKey,
-  type SamplerParamDescriptor,
-  type SamplePlayer,
-} from '@kidlib/web-audio';
+// @ts-expect-error ships in the next @kidlib/web-audio
+import type { NumberParamDescriptor, SamplePlayer } from '@kidlib/web-audio';
 
 import {
+  appParams,
+  type NumberParamKey,
   samplerParamValues,
   setSamplerParamValue,
   loopDurationLocked,
@@ -23,8 +21,27 @@ import { Toggle } from '@/ui/Toggle';
 
 import styles from './ParamKnob.module.css';
 
+/** `grainLoop` is on/off, but sits in a row of knobs until the redesign. */
+type KnobParam = NumberParamKey | 'grainLoop';
+
+const knobDescriptor = (param: KnobParam): NumberParamDescriptor => {
+  const descriptor = appParams[param];
+  if (descriptor.kind === 'number') return descriptor;
+  const { label, format, defaultValue } = descriptor;
+  return {
+    kind: 'number',
+    label,
+    min: 0,
+    max: 1,
+    step: 1,
+    defaultValue: Number(defaultValue),
+    // @ts-expect-error ships in the next @kidlib/web-audio
+    format: (v, duration) => format?.(v >= 0.5, duration) ?? '',
+  };
+};
+
 interface ParamKnobProps {
-  param: SamplerParamKey;
+  param: KnobParam;
   player: SamplePlayer | null;
   label?: string;
   size?: number;
@@ -44,9 +61,9 @@ const MIN_GAIN = 0.08; // slowest movement right at the detent
 const DETENT_PUSH = 0.2; // extra travel needed to break through the detent
 
 const ParamKnob: Component<ParamKnobProps> = (props) => {
-  const desc: SamplerParamDescriptor = samplerParams[props.param];
+  const desc = knobDescriptor(props.param);
   const [sampleDuration, setSampleDuration] = createSignal(0);
-  const value = () => samplerParamValues()[props.param];
+  const value = () => Number(samplerParamValues()[props.param]);
 
   let detentPush = 0;
   const resist = (current: number, requested: number, detent: number) => {
@@ -68,7 +85,9 @@ const ParamKnob: Component<ParamKnobProps> = (props) => {
     if (props.detentAt && !(props.param === 'loopStart' && loopDurationLocked())) {
       requestedValue = resist(value(), requestedValue, props.detentAt());
     }
-    setSamplerParamValue(props.param, requestedValue);
+    // @ts-expect-error ships in the next @kidlib/web-audio
+    if (props.param === 'grainLoop') setSamplerParamValue('grainLoop', requestedValue >= 0.5);
+    else setSamplerParamValue(props.param, requestedValue);
   };
 
   // On player ready, track the loaded sample's duration for the seconds
@@ -88,7 +107,7 @@ const ParamKnob: Component<ParamKnobProps> = (props) => {
     onCleanup(() => unsubscribe.forEach((stop) => stop()));
   });
 
-  const label = () => props.label ?? desc.label;
+  const label = () => props.label ?? desc.label ?? props.param;
   const format = desc.format ?? ((v: number, _duration: number) => v.toFixed(2));
   const readout = () => format(value(), sampleDuration());
 
@@ -127,11 +146,13 @@ const ParamKnob: Component<ParamKnobProps> = (props) => {
         <Toggle
           aria-label={`${props.param} follow zoom`}
           title="Follow zoom"
-          checked={zoomScaledParams().includes(props.param)}
+          checked={zoomScaledParams().includes(props.param as NumberParamKey)}
           onChange={(checked) => {
             // ponytail: TEMP loopStart toggle drives loopEnd too while the loopEnd knob is hidden
-            const targets: SamplerParamKey[] =
-              props.param === 'loopStart' ? ['loopStart', 'loopEnd'] : [props.param];
+            const targets: NumberParamKey[] =
+              props.param === 'loopStart'
+                ? ['loopStart', 'loopEnd']
+                : [props.param as NumberParamKey];
             setZoomScaledParams((keys) => [
               ...keys.filter((key) => !targets.includes(key)),
               ...(checked ? targets : []),
@@ -141,7 +162,7 @@ const ParamKnob: Component<ParamKnobProps> = (props) => {
           <span class={styles.zoomSyncToggle} aria-hidden="true">
             <span class={styles.zoomIcon}>⌕</span>{' '}
             <span class={styles.lockIcon}>
-              {zoomScaledParams().includes(props.param) ? '🔒' : '🔓'}
+              {zoomScaledParams().includes(props.param as NumberParamKey) ? '🔒' : '🔓'}
             </span>
           </span>
         </Toggle>

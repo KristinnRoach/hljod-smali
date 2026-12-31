@@ -3,6 +3,7 @@ import { beforeEach, expect, test, vi } from 'vite-plus/test';
 // @kidlib/web-audio subclasses AudioWorkletNode at import time.
 vi.stubGlobal('AudioWorkletNode', class {});
 const {
+  convertSavedParams,
   samplerParamValues,
   setSamplerParamValue,
   scaleSamplerParamRange,
@@ -154,4 +155,37 @@ test('Duration and End remain editable while locked; unlocking leaves End fixed'
   } finally {
     setLoopDurationLocked(false);
   }
+});
+
+test('params saved before web-audio 0.15 convert LFO knob positions to Hz and cents', () => {
+  const old = { volume: 0.5, gainLFORate: 0.03, pitchLFORate: 0, pitchLFODepth: 0.5 };
+  const converted = convertSavedParams(old);
+  expect(converted.volume).toBe(0.5);
+  expect(converted.gainLFORate).toBeCloseTo(3.1);
+  expect(converted.pitchLFORate).toBeCloseTo(0.1);
+  expect(converted.pitchLFODepth).toBeCloseTo(100);
+
+  // A current save, which has every param, is left as it is.
+  const current = { ...converted, feedbackMode: 'monophonic' as const };
+  expect(convertSavedParams(current)).toEqual(current);
+});
+
+test('restore keeps toggles and choices, reads 0 and 1 as off and on, and skips unusable values', () => {
+  // @ts-expect-error ships in the next @kidlib/web-audio
+  restoreSamplerParamValues({ grainLoop: false, playbackDirection: 'reverse', volume: 0.4 });
+  restoreSamplerParamValues({
+    grainLoop: 1,
+    loopUntilRelease: 0,
+    playbackDirection: 'sideways',
+    volume: null,
+    removedParam: 1,
+  } as object);
+
+  const values = samplerParamValues();
+  expect(values.grainLoop).toBe(true);
+  expect(values.loopUntilRelease).toBe(false);
+  // @ts-expect-error ships in the next @kidlib/web-audio
+  expect(values.playbackDirection).toBe('reverse');
+  expect(values.volume).toBe(0.4);
+  expect(values).not.toHaveProperty('removedParam');
 });

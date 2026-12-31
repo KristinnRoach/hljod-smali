@@ -1,14 +1,12 @@
 import { expect, test, vi } from 'vite-plus/test';
 
-vi.mock('@kidlib/web-audio', () => ({
-  samplerParams: Object.fromEntries(
-    ['trimStart', 'trimEnd', 'loopStart', 'loopEnd'].map((key) => [key, { min: 0, max: 1 }]),
-  ),
-}));
 vi.mock('@/audio-pipe/audioPipeSwitches', () => ({ enableAudioPipe: vi.fn() }));
 vi.mock('@/io/noteInput', () => ({ playNote: vi.fn() }));
 vi.mock('@/sampler/samplePlayer', () => ({ getSamplePlayer: vi.fn() }));
-vi.mock('@/sampler/samplerParamState', () => ({
+// @kidlib/web-audio subclasses AudioWorkletNode at import time.
+vi.stubGlobal('AudioWorkletNode', class {});
+vi.mock('@/sampler/samplerParamState', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/sampler/samplerParamState')>()),
   samplerParamValues: vi.fn(() => ({
     trimStart: 0.8,
     trimEnd: 0.2,
@@ -24,7 +22,7 @@ vi.mock('@/sequence/sequenceTransport', () => ({
 }));
 
 const store = new Map<string, string>();
-type ToolInput = { name: string; on: boolean } | { param: string; value: number };
+type ToolInput = { name: string; on: boolean } | { param: string; value: unknown };
 const tools = new Map<string, { execute: (input: ToolInput) => string }>();
 Object.assign(globalThis, {
   window: globalThis,
@@ -77,7 +75,22 @@ test('sample points accept crossed ranges while retaining descriptor limits', ()
     expect(() => setParam.execute({ param, value: 0.5 })).not.toThrow();
     expect(setSamplerParamValue).toHaveBeenCalledWith(param, 0.5);
     for (const value of [-0.1, 1.1, NaN, Infinity]) {
-      expect(() => setParam.execute({ param, value })).toThrow(`${param} must be in 0..1.`);
+      expect(() => setParam.execute({ param, value })).toThrow(`${param} accepts 0..1.`);
     }
   }
+});
+
+test('toggles and choices only accept their own values', () => {
+  registerWebmcpTools(() => ({}));
+  const setParam = tools.get('set_sampler_param')!;
+
+  setParam.execute({ param: 'panDrift', value: false });
+  expect(setSamplerParamValue).toHaveBeenLastCalledWith('panDrift', false);
+  setParam.execute({ param: 'playbackDirection', value: 'reverse' });
+  expect(setSamplerParamValue).toHaveBeenLastCalledWith('playbackDirection', 'reverse');
+
+  expect(() => setParam.execute({ param: 'panDrift', value: 'on' })).toThrow('true, false');
+  expect(() => setParam.execute({ param: 'playbackDirection', value: 1 })).toThrow(
+    'forward, reverse',
+  );
 });

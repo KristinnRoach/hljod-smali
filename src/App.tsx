@@ -384,8 +384,10 @@ const App: Component = () => {
                   <ParamKnob param="amMod" label="AM" player={samplePlayer()} />
                   <span style="display: flex; flex-direction: row; align-items: space-between; gap: 4px;">
                     <ModulationWaveformSelect
-                      value={sampler.amWaveform()}
-                      onChange={sampler.setAmWaveform}
+                      // @ts-expect-error ships in the next @kidlib/web-audio
+                      value={samplerParamValues().amWaveform}
+                      // @ts-expect-error ships in the next @kidlib/web-audio
+                      onChange={(waveform) => setSamplerParamValue('amWaveform', waveform)}
                     />
                     <input
                       aria-label="AM modulation octave offset"

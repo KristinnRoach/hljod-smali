@@ -19,15 +19,6 @@ test('Solid sampler selects own their state and audio wiring', async ({ page }) 
   await page.waitForFunction(() => Boolean((window as any).getSamplePlayer?.()), undefined, {
     timeout: 30_000,
   });
-  await page.evaluate(() => {
-    const player = (window as any).getSamplePlayer();
-    const setModulationWaveform = player.setModulationWaveform.bind(player);
-    (window as any).__appliedAmWaveforms = [];
-    player.setModulationWaveform = (modType: string, waveform: string) => {
-      (window as any).__appliedAmWaveforms.push([modType, waveform]);
-      setModulationWaveform(modType, waveform);
-    };
-  });
 
   const waveform = page.getByLabel('AM modulation waveform');
   const waveformIcon = waveform.locator('..').locator(':scope > [data-waveform]');
@@ -41,8 +32,8 @@ test('Solid sampler selects own their state and audio wiring', async ({ page }) 
   await expect(waveform).toHaveValue(nextWaveform);
   await expect(waveformIcon).toHaveAttribute('data-waveform', nextWaveform);
   await expect
-    .poll(() => page.evaluate(() => (window as any).__appliedAmWaveforms.at(-1)))
-    .toEqual(['AM', nextWaveform]);
+    .poll(() => page.evaluate(() => (window as any).getSamplePlayer().getParams().amWaveform))
+    .toBe(nextWaveform);
 });
 
 test('every waveform option renders a parseable icon mask', async ({ page }) => {

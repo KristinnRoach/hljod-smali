@@ -1,75 +1,48 @@
 import { expect, test, vi } from 'vite-plus/test';
 import { createRoot, createSignal } from 'solid-js';
-import { samplerParams, type SamplePlayer } from '@kidlib/web-audio';
+import type { SamplePlayer } from '@kidlib/web-audio';
 import { bindSamplerParams } from './bindSamplerParams';
-import { setSamplerParamValue } from './samplerParamState';
 
 // Exercise client reactivity without rendering controls or starting Web Audio.
 vi.mock('solid-js', () => vi.importActual('solid-js/dist/solid.js'));
-vi.mock('./samplerParamState', async () => {
-  const { createSignal } = await import('solid-js');
-  const values: Record<string, number> = {};
-  const setters: Record<string, (value: number) => void> = {};
-  for (const key of Object.keys(samplerParams)) {
-    const [get, set] = createSignal(0);
-    Object.defineProperty(values, key, { get });
-    setters[key] = set;
-  }
-  return {
-    samplerParamValues: () => values,
-    setSamplerParamValue: (key: string, value: number) => setters[key]!(value),
-  };
+const [params, setParams] = createSignal<Record<string, unknown>>({
+  volume: 0,
+  loopStart: 0,
+  loopEnd: 1,
 });
-vi.mock('@kidlib/web-audio', () => ({
-  samplerParams: Object.fromEntries(
-    ['volume', 'loopStart', 'loopEnd', 'loopDuration', 'distortion'].map((key) => [
-      key,
-      { defaultValue: key === 'loopEnd' ? 1 : 0, apply: vi.fn() },
-    ]),
-  ),
-}));
+vi.mock('./samplerParamState', () => ({ samplerParamValues: () => params() }));
 
-test('binds state without knobs, follows player replacement, and stops on disposal', () => {
+test('sends all params to a new player, then only changes, and stops on disposal', () => {
   const createPlayer = () => {
-    const setLoopRange = vi.fn();
-    const player = { sampleDuration: 1, setLoopRange } as unknown as SamplePlayer;
-    return { player, setLoopRange };
+    const applyParams = vi.fn();
+    return { player: { applyParams } as unknown as SamplePlayer, applyParams };
   };
   const first = createPlayer();
   const second = createPlayer();
   const [player, setPlayer] = createSignal<SamplePlayer | null>(null);
-  let dispose!: () => void;
-  createRoot((stop) => {
-    dispose = stop;
+  const dispose = createRoot((stop) => {
     bindSamplerParams(player);
+    return stop;
   });
-  try {
-    expect(samplerParams.volume.apply).not.toHaveBeenCalled();
-    setPlayer(first.player);
-    expect(samplerParams.volume.apply).toHaveBeenLastCalledWith(first.player, 0);
-    vi.mocked(samplerParams.volume.apply).mockClear();
 
-    setSamplerParamValue('loopStart', 0.6);
-    setSamplerParamValue('loopEnd', 0.4);
-    setSamplerParamValue('loopDuration', -0.2);
-    expect(first.setLoopRange).toHaveBeenLastCalledWith(0.6, expect.closeTo(0.4));
-    expect(samplerParams.loopStart.apply).not.toHaveBeenCalled();
-    expect(samplerParams.loopEnd.apply).not.toHaveBeenCalled();
-    expect(samplerParams.loopDuration.apply).not.toHaveBeenCalled();
-    expect(samplerParams.volume.apply).not.toHaveBeenCalled();
+  setPlayer(first.player);
+  expect(first.applyParams).toHaveBeenLastCalledWith({ volume: 0, loopStart: 0, loopEnd: 1 });
 
-    setPlayer(second.player);
-    expect(second.setLoopRange).toHaveBeenLastCalledWith(0.6, expect.closeTo(0.4));
-    setPlayer(null);
-    vi.mocked(samplerParams.volume.apply).mockClear();
-    setSamplerParamValue('volume', 0.3);
-    expect(samplerParams.volume.apply).not.toHaveBeenCalled();
-    setPlayer(second.player);
-    expect(samplerParams.volume.apply).toHaveBeenLastCalledWith(second.player, 0.3);
-  } finally {
-    dispose();
-  }
-  vi.mocked(samplerParams.volume.apply).mockClear();
-  setSamplerParamValue('volume', 0.4);
-  expect(samplerParams.volume.apply).not.toHaveBeenCalled();
+  setParams((values) => ({ ...values, loopStart: 0.6, loopEnd: 0.4 }));
+  expect(first.applyParams).toHaveBeenLastCalledWith({ loopStart: 0.6, loopEnd: 0.4 });
+
+  setPlayer(null);
+  setParams((values) => ({ ...values, volume: 0.3 }));
+  expect(first.applyParams).toHaveBeenCalledTimes(2);
+
+  setPlayer(second.player);
+  expect(second.applyParams).toHaveBeenLastCalledWith({
+    volume: 0.3,
+    loopStart: 0.6,
+    loopEnd: 0.4,
+  });
+
+  dispose();
+  setParams((values) => ({ ...values, volume: 0.4 }));
+  expect(second.applyParams).toHaveBeenCalledTimes(1);
 });

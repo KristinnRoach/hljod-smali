@@ -147,6 +147,140 @@ test.describe('instrument persistence', () => {
     await expect(pitch).toHaveAttribute('aria-pressed', 'false');
   });
 
+  test('toggles and the AM waveform are restored with the instrument and after a reload', async ({
+    page,
+  }) => {
+    const iconToggles = [
+      'Toggle Playback Direction',
+      'Ping-pong loop',
+      'Start from loop',
+      'Toggle Legato',
+    ].map((name) => page.getByRole('button', { name }));
+    const switches = [
+      'Timestretch',
+      'Feedback mode',
+      'Pan drift',
+      'Amp LFO sync',
+      'Pitch LFO sync',
+    ].map((name) => page.locator('label').and(page.getByTitle(name, { exact: true })));
+    const waveform = page.getByLabel('AM modulation waveform');
+    const toggleAll = async () => {
+      for (const toggle of iconToggles) await toggle.click();
+      for (const toggle of switches) await toggle.click();
+    };
+    const readPlayer = () =>
+      page.evaluate(() => {
+        const params = (window as any).getSamplePlayer().getParams();
+        return {
+          playbackDirection: params.playbackDirection,
+          loopPingPong: params.loopPingPong,
+          startFromLoop: params.startFromLoop,
+          legato: [
+            params.legatoMode,
+            params.legatoGlide,
+            params.legatoIntervalMin,
+            params.legatoIntervalMax,
+          ],
+          timestretchMode: params.timestretchMode,
+          feedbackMode: params.feedbackMode,
+          panDrift: params.panDrift,
+          gainLFOSync: params.gainLFOSync,
+          pitchLFOSync: params.pitchLFOSync,
+          amWaveform: params.amWaveform,
+        };
+      });
+    const changed = {
+      playbackDirection: 'reverse',
+      loopPingPong: true,
+      startFromLoop: true,
+      legato: ['always', 'legato', -6, 6],
+      timestretchMode: 'period',
+      feedbackMode: 'monophonic',
+      panDrift: false,
+      gainLFOSync: true,
+      pitchLFOSync: true,
+      amWaveform: 'sine',
+    };
+
+    await toggleAll();
+    await waveform.selectOption('sine');
+    await expect.poll(readPlayer).toEqual(changed);
+
+    await page.getByTitle('Toggle Toolbar').click();
+    await page.getByTitle('Save instrument').click();
+    await page.getByPlaceholder('Instrument Name').press('Enter');
+    await expect(page.getByText('Saved “Instrument 1”')).toBeVisible();
+
+    await toggleAll();
+    await waveform.selectOption('pulse');
+    await expect.poll(readPlayer).not.toEqual(changed);
+
+    await page.getByTitle('View saved instruments').click();
+    await page.locator('.instrument-name', { hasText: 'Instrument 1' }).click();
+    await expect.poll(readPlayer).toEqual(changed);
+
+    await page.reload();
+    await waitForLoadedSample(page);
+    await expect.poll(readPlayer).toEqual(changed);
+    await expect(iconToggles[3]).toHaveAttribute('aria-pressed', 'true');
+    await expect(waveform).toHaveValue('sine');
+  });
+
+  test('an instrument saved before web-audio 0.15 loads with converted values', async ({
+    page,
+  }) => {
+    await page.getByTitle('Toggle Toolbar').click();
+    await page.getByTitle('Save instrument').click();
+    await page.getByPlaceholder('Instrument Name').press('Enter');
+    await expect(page.getByText('Saved “Instrument 1”')).toBeVisible();
+
+    await page.evaluate(
+      () =>
+        new Promise<void>((resolve, reject) => {
+          const open = indexedDB.open('SampleDatabase');
+          open.onerror = () => reject(open.error);
+          open.onsuccess = () => {
+            const opened = open.result;
+            const tx = opened.transaction('instruments', 'readwrite');
+            const store = tx.objectStore('instruments');
+            const getAll = store.getAll();
+            getAll.onsuccess = () =>
+              store.put({
+                ...getAll.result[0],
+                params: {
+                  gainLFORate: 0.03,
+                  pitchLFODepth: 0.5,
+                  loopUntilRelease: 1,
+                  grainLoop: 0,
+                },
+              });
+            tx.oncomplete = () => {
+              opened.close();
+              resolve();
+            };
+            tx.onerror = () => reject(tx.error);
+          };
+        }),
+    );
+
+    await page.getByTitle('View saved instruments').click();
+    await page.locator('.instrument-name', { hasText: 'Instrument 1' }).click();
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const p = (window as any).getSamplePlayer().getParams();
+          return [
+            Number(p.gainLFORate.toFixed(3)),
+            p.pitchLFODepth,
+            p.loopUntilRelease,
+            p.grainLoop,
+            p.feedbackMode,
+          ];
+        }),
+      )
+      .toEqual([3.1, 100, true, false, 'polyphonic']);
+  });
+
   test('working envelope settings survive a reload', async ({ page }) => {
     await page.evaluate(() => {
       const player = (window as any).getSamplePlayer();
