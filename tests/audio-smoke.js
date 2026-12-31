@@ -15,7 +15,7 @@ export async function audioSmoke() {
   player.setLoopEnabled(true);
   player.setGlideTime(0);
   player.setVolume(0.5);
-  player.setDryWetMix({ dry: 1, wet: 0 });
+  player.applyParams({ dryWet: 0 });
   player.setPanDriftEnabled(false);
   player.disconnect();
 
