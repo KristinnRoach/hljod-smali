@@ -24,8 +24,8 @@ export const useMidi = (getSamplePlayer: () => SamplePlayer | null) => {
       inputChannel: loadMidiInputChannel(),
       midiLearnEnabled: true,
       knobMappings: [
-        { cc: 15, selector: '[data-param="highpassFilter"]', name: 'HPF' },
-        { cc: 73, selector: '[data-param="lowpassFilter"]', name: 'LPF' },
+        { cc: 15, selector: '[data-param="voiceHighpassFilter"]', name: 'HPF' },
+        { cc: 73, selector: '[data-param="voiceLowpassFilter"]', name: 'LPF' },
       ],
     })
       .then((success) => {

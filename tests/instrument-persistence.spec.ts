@@ -249,6 +249,8 @@ test.describe('instrument persistence', () => {
                 ...getAll.result[0],
                 params: {
                   gainLFORate: 0.03,
+                  highpassFilter: 200,
+                  lowpassFilter: 3000,
                   pitchLFODepth: 0.5,
                   loopUntilRelease: 1,
                   grainLoop: 0,
@@ -272,13 +274,15 @@ test.describe('instrument persistence', () => {
           return [
             Number(p.gainLFORate.toFixed(3)),
             p.pitchLFODepth,
+            p.voiceHighpassFilter,
+            p.voiceLowpassFilter,
             p.loopUntilRelease,
             p.grainLoop,
             p.feedbackMode,
           ];
         }),
       )
-      .toEqual([3.1, 100, true, false, 'polyphonic']);
+      .toEqual([3.1, 100, 200, 3000, true, false, 'polyphonic']);
   });
 
   test('working envelope settings survive a reload', async ({ page }) => {

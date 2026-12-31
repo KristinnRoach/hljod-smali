@@ -57,13 +57,22 @@ const parseParamValues = (values: object): Partial<AppParamValues> =>
       .filter(([, value]) => value !== undefined),
   );
 
+/** Filter param names before web-audio 0.15. */
+type OldFilterParams = { highpassFilter?: number; lowpassFilter?: number };
+
 /**
- * Converts LFO values saved as knob positions, before web-audio 0.15, to Hz and cents.
- * Those saves have no `feedbackMode`; every later one does. The stored data is left alone.
+ * Converts params saved before web-audio 0.15: renames the filters, and turns LFO values
+ * from knob positions into Hz and cents. The stored data is left alone.
  */
-export const convertSavedParams = (saved: SamplerParams): SamplerParams => {
-  if ('feedbackMode' in saved) return saved;
-  const converted = { ...saved };
+export const convertSavedParams = (saved: SamplerParams & OldFilterParams): SamplerParams => {
+  const { highpassFilter, lowpassFilter, ...current } = saved;
+  const converted: SamplerParams = {
+    ...(highpassFilter !== undefined && { voiceHighpassFilter: highpassFilter }),
+    ...(lowpassFilter !== undefined && { voiceLowpassFilter: lowpassFilter }),
+    ...current,
+  };
+  // Saves with LFO knob positions have no `feedbackMode`; every later one does.
+  if ('feedbackMode' in converted) return converted;
   for (const key of ['gainLFORate', 'pitchLFORate'] as const) {
     if (converted[key] !== undefined) converted[key] = converted[key] * 100 + 0.1;
   }

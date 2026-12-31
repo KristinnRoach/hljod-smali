@@ -170,6 +170,19 @@ test('params saved before web-audio 0.15 convert LFO knob positions to Hz and ce
   expect(convertSavedParams(current)).toEqual(current);
 });
 
+test('params saved before web-audio 0.15 move to the voice filters, unless those are saved too', () => {
+  expect(convertSavedParams({ highpassFilter: 200, lowpassFilter: 3000 })).toEqual({
+    voiceHighpassFilter: 200,
+    voiceLowpassFilter: 3000,
+  });
+  const both = { highpassFilter: 200, voiceHighpassFilter: 90, lowpassFilter: 3000 };
+  expect(convertSavedParams({ ...both, feedbackMode: 'monophonic' } as object)).toEqual({
+    feedbackMode: 'monophonic',
+    voiceHighpassFilter: 90,
+    voiceLowpassFilter: 3000,
+  });
+});
+
 test('restore keeps toggles and choices, reads 0 and 1 as off and on, and skips unusable values', () => {
   // @ts-expect-error ships in the next @kidlib/web-audio
   restoreSamplerParamValues({ grainLoop: false, playbackDirection: 'reverse', volume: 0.4 });

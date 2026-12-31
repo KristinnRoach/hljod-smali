@@ -344,8 +344,10 @@ const App: Component = () => {
             <fieldset class="control-group filter-group">
               <legend class="expandable-legend">Filters</legend>
               <div class="expandable-content knob-grid">
-                <ParamKnob param="highpassFilter" player={samplePlayer()} />
-                <ParamKnob param="lowpassFilter" player={samplePlayer()} />
+                {/* @ts-expect-error ships in the next @kidlib/web-audio */}
+                <ParamKnob param="voiceHighpassFilter" player={samplePlayer()} />
+                {/* @ts-expect-error ships in the next @kidlib/web-audio */}
+                <ParamKnob param="voiceLowpassFilter" player={samplePlayer()} />
               </div>
             </fieldset>
 
