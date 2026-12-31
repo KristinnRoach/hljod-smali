@@ -344,8 +344,8 @@ const App: Component = () => {
             <fieldset class="control-group filter-group">
               <legend class="expandable-legend">Filters</legend>
               <div class="expandable-content knob-grid">
-                <ParamKnob param="highpassFilter" player={samplePlayer()} />
-                <ParamKnob param="lowpassFilter" player={samplePlayer()} />
+                <ParamKnob param="voiceHighpassFilter" player={samplePlayer()} />
+                <ParamKnob param="voiceLowpassFilter" player={samplePlayer()} />
               </div>
             </fieldset>
 
@@ -384,8 +384,8 @@ const App: Component = () => {
                   <ParamKnob param="amMod" label="AM" player={samplePlayer()} />
                   <span style="display: flex; flex-direction: row; align-items: space-between; gap: 4px;">
                     <ModulationWaveformSelect
-                      value={sampler.amWaveform()}
-                      onChange={sampler.setAmWaveform}
+                      value={samplerParamValues().amWaveform}
+                      onChange={(waveform) => setSamplerParamValue('amWaveform', waveform)}
                     />
                     <input
                       aria-label="AM modulation octave offset"

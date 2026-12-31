@@ -1,7 +1,7 @@
 import { createStore } from 'solid-js/store';
 import {
   samplerParams,
-  type SamplerParamKey,
+  type NumberParamDescriptor,
   type SamplerParams,
   type SamplerParamValues,
 } from '@kidlib/web-audio';
@@ -9,23 +9,79 @@ import { oneOf, persistedSignal } from '@/lib/persistedSignal';
 
 const DRAFT_STORAGE_KEY = 'play:working-param-draft:v1';
 
-export const defaultSamplerParamValues = Object.fromEntries(
-  Object.entries(samplerParams).map(([k, d]) => [k, d.defaultValue]),
-) as SamplerParamValues;
+/** Loop length as a signed fraction of the sample. Derived from the loop points, not sent to the player. */
+const loopDuration: NumberParamDescriptor = {
+  kind: 'number',
+  label: 'Loop Length',
+  min: -1,
+  max: 1,
+  defaultValue: 1,
+  format: samplerParams.loopEnd.format,
+};
 
-const loadDraft = (): SamplerParamValues => {
+/** Every param the app shows: the player's, plus `loopDuration`. */
+export const appParams = { ...samplerParams, loopDuration };
+
+export type AppParamKey = keyof typeof appParams;
+export type AppParamValues = SamplerParamValues & { loopDuration: number };
+export type NumberParamKey = {
+  [K in AppParamKey]: AppParamValues[K] extends number ? K : never;
+}[AppParamKey];
+
+export const defaultSamplerParamValues = {
+  ...Object.fromEntries(Object.entries(appParams).map(([k, d]) => [k, d.defaultValue])),
+  // The app's own default; the player starts monophonic.
+  feedbackMode: 'polyphonic',
+} as AppParamValues;
+
+/** The value to store for `key`, or undefined if it can't be used. */
+export const parseParamValue = (key: AppParamKey, value: unknown) => {
+  const descriptor = appParams[key];
+  if (descriptor.kind === 'choice') return descriptor.options.find((option) => option === value);
+  if (descriptor.kind === 'boolean') {
+    // 0 and 1 come from data saved while toggles were numbers.
+    if (value === 0 || value === 1) return value === 1;
+    return typeof value === 'boolean' ? value : undefined;
+  }
+  return Number.isFinite(value) ? (value as number) : undefined;
+};
+
+const parseParamValues = (values: object): Partial<AppParamValues> =>
+  Object.fromEntries(
+    Object.entries(values)
+      .filter(([key]) => key in appParams)
+      .map(([key, value]) => [key, parseParamValue(key as AppParamKey, value)])
+      .filter(([, value]) => value !== undefined),
+  );
+
+/** Filter param names before web-audio 0.15. */
+type OldFilterParams = { highpassFilter?: number; lowpassFilter?: number };
+
+/**
+ * Converts params saved before web-audio 0.15: renames the filters, and turns LFO values
+ * from knob positions into Hz and cents. The stored data is left alone.
+ */
+export const convertSavedParams = (saved: SamplerParams & OldFilterParams): SamplerParams => {
+  const { highpassFilter, lowpassFilter, ...current } = saved;
+  const converted: SamplerParams = {
+    ...(highpassFilter !== undefined && { voiceHighpassFilter: highpassFilter }),
+    ...(lowpassFilter !== undefined && { voiceLowpassFilter: lowpassFilter }),
+    ...current,
+  };
+  // Saves with LFO knob positions have no `feedbackMode`; every later one does.
+  if ('feedbackMode' in converted) return converted;
+  for (const key of ['gainLFORate', 'pitchLFORate'] as const) {
+    if (converted[key] !== undefined) converted[key] = converted[key] * 100 + 0.1;
+  }
+  if (converted.pitchLFODepth !== undefined) converted.pitchLFODepth *= 200;
+  return converted;
+};
+
+const loadDraft = (): AppParamValues => {
   const values = { ...defaultSamplerParamValues };
   try {
-    const draft = JSON.parse(
-      sessionStorage.getItem(DRAFT_STORAGE_KEY) ?? 'null',
-    ) as SamplerParams | null;
-    if (draft) {
-      Object.entries(draft).forEach(([key, value]) => {
-        if (key in samplerParams && typeof value === 'number' && Number.isFinite(value)) {
-          values[key as SamplerParamKey] = value;
-        }
-      });
-    }
+    const draft = JSON.parse(sessionStorage.getItem(DRAFT_STORAGE_KEY) ?? '{}') as SamplerParams;
+    Object.assign(values, parseParamValues(convertSavedParams(draft)));
   } catch {
     // Session persistence is best-effort; descriptor defaults remain valid.
   }
@@ -33,7 +89,7 @@ const loadDraft = (): SamplerParamValues => {
   return values;
 };
 
-const [paramValueStore, setParamValueStore] = createStore<SamplerParamValues>(loadDraft());
+const [paramValueStore, setParamValueStore] = createStore<AppParamValues>(loadDraft());
 
 export const samplerParamValues = () => paramValueStore;
 
@@ -43,7 +99,7 @@ export const [loopDurationLocked, setLoopDurationLocked] = persistedSignal(
   oneOf([true, false]),
 );
 
-export const [zoomScaledParams, setZoomScaledParams] = persistedSignal<readonly SamplerParamKey[]>(
+export const [zoomScaledParams, setZoomScaledParams] = persistedSignal<readonly NumberParamKey[]>(
   'sampler:zoom-scaled-params',
   [],
   (stored) =>
@@ -51,7 +107,10 @@ export const [zoomScaledParams, setZoomScaledParams] = persistedSignal<readonly 
       ? [
           ...new Set(
             stored.filter(
-              (key): key is SamplerParamKey => typeof key === 'string' && key in samplerParams,
+              (key): key is NumberParamKey =>
+                typeof key === 'string' &&
+                key in appParams &&
+                appParams[key as AppParamKey].kind === 'number',
             ),
           ),
         ]
@@ -92,7 +151,7 @@ const rangeConstraints: Record<'trim' | 'loop', RangeConstraint> = {
  *   (with inversion allowed).
  * - Applies while looping is off too, but not to a loaded draft until the first edit.
  */
-const constrainRanges = (values: SamplerParamValues): void => {
+const constrainRanges = (values: AppParamValues): void => {
   const previous = paramValueStore;
 
   // Inversion off: the edited point stops at the other one.
@@ -142,7 +201,7 @@ const constrainRanges = (values: SamplerParamValues): void => {
 };
 
 /** Only writer of the store: derives loopDuration, writes, persists the draft. */
-const commitParamValues = (values: SamplerParamValues): void => {
+const commitParamValues = (values: AppParamValues): void => {
   constrainRanges(values);
   values.loopDuration = values.loopEnd - values.loopStart;
 
@@ -156,7 +215,7 @@ const commitParamValues = (values: SamplerParamValues): void => {
 
 /** Remap selected normalized parameters between ranges, clamping to 0..1. */
 export const scaleSamplerParamRange = (
-  keys: readonly SamplerParamKey[],
+  keys: readonly NumberParamKey[],
   previous: { start: number; end: number },
   next: { start: number; end: number },
 ): void => {
@@ -190,27 +249,28 @@ export const moveLoop = (start: number): void => {
 };
 
 /** Set one param from the UI, applying the Duration lock and Duration -> End derivation. */
-export const setSamplerParamValue = (key: SamplerParamKey, value: number): void => {
-  if (!Number.isFinite(value) || paramValueStore[key] === value) return;
+export const setSamplerParamValue = <K extends AppParamKey>(
+  key: K,
+  value: AppParamValues[K],
+): void => {
+  if (parseParamValue(key, value) === undefined || paramValueStore[key] === value) return;
 
-  if (key === 'loopStart' && loopDurationLocked()) return moveLoop(value);
+  if (key === 'loopStart' && loopDurationLocked()) return moveLoop(value as number);
 
   const values = { ...paramValueStore, [key]: value };
   if (key === 'loopDuration') {
-    values.loopEnd = Math.max(0, Math.min(1, values.loopStart + value));
+    values.loopEnd = Math.max(0, Math.min(1, values.loopStart + values.loopDuration));
   }
   commitParamValues(values);
 };
 
-export const snapshotSamplerParamValues = (): SamplerParamValues => ({
+export const snapshotSamplerParamValues = (): AppParamValues => ({
   ...samplerParamValues(),
 });
 
-export const restoreSamplerParamValues = (values: SamplerParams): void => {
-  const next = { ...paramValueStore };
-  (Object.keys(values) as SamplerParamKey[]).forEach((key) => {
-    if (key in samplerParams && Number.isFinite(values[key])) next[key] = values[key]!;
-  });
+/** Set several params at once. Values that can't be used are skipped. */
+export const restoreSamplerParamValues = (values: Partial<AppParamValues>): void => {
+  const next = { ...paramValueStore, ...parseParamValues(values) };
   if (values.loopDuration !== undefined && values.loopEnd === undefined) {
     next.loopEnd = Math.max(0, Math.min(1, next.loopStart + next.loopDuration));
   }

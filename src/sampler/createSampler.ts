@@ -1,4 +1,4 @@
-import { createEffect, createSignal, onCleanup, onMount, type Accessor } from 'solid-js';
+import { createSignal, onCleanup, onMount, type Accessor } from 'solid-js';
 import {
   createSamplePlayer,
   createGlobalAudioContext,
@@ -7,7 +7,6 @@ import {
   samplerParams,
   type SamplePlayer,
   type SamplerParams,
-  type OscillatorWaveform,
 } from '@kidlib/web-audio';
 import { showToast } from '@/ui/Toast';
 import { stopSequence } from '@/sequence/sequenceTransport';
@@ -29,6 +28,7 @@ import {
 } from '@/library/instrumentLibrary';
 import { enableAudioPipe } from '@/audio-pipe/audioPipeSwitches';
 import {
+  convertSavedParams,
   defaultSamplerParamValues,
   samplerParamValues,
   restoreSamplerParamValues,
@@ -77,11 +77,6 @@ export function createSampler(options: SamplerOptions) {
   const [audioInitialized, setAudioInitialized] = createSignal(false);
   const [sampleLoaded, setSampleLoaded] = createSignal(false);
   const [samplerError, setSamplerError] = createSignal<string | null>(null);
-  const [amWaveform, setAmWaveform] = createSignal<OscillatorWaveform>('square');
-
-  createEffect(() => {
-    samplePlayer()?.setModulationWaveform('AM', amWaveform());
-  });
 
   const applyParams = (player: SamplePlayer, params: SamplerParams) => {
     player.applyParams(params);
@@ -150,7 +145,10 @@ export function createSampler(options: SamplerOptions) {
       summary.name,
       () => loadInstrument(summary.ref),
       (player, instrument) => {
-        applyParams(player, { ...defaultSamplerParamValues, ...instrument.params });
+        applyParams(player, {
+          ...defaultSamplerParamValues,
+          ...convertSavedParams(instrument.params ?? {}),
+        });
         applyEnvelopes(player, instrument.envelopes ?? {});
 
         // Summary only -- keeping the loaded instrument would pin its sample in
@@ -320,9 +318,6 @@ export function createSampler(options: SamplerOptions) {
       handleSampleLoaded(player);
       applyParams(player, reloadDraft);
       applyEnvelopes(player, reloadEnvelopeDraft);
-      if (restoredSample) {
-        player.setModulationWaveform('AM', amWaveform());
-      }
     } catch (error: any) {
       if (generation !== samplerGeneration) return;
       const errText = typeof error?.message === 'string' ? error.message : String(error);
@@ -398,8 +393,6 @@ export function createSampler(options: SamplerOptions) {
     audioInitialized,
     sampleLoaded,
     samplerError,
-    amWaveform,
-    setAmWaveform,
     loadFile,
     loadRecordedSample,
     loadLibraryInstrument,

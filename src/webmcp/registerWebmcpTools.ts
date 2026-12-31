@@ -3,15 +3,27 @@
 //
 // To add a tool, add one `registerTool` call below. Keep the schema inline so
 // `execute`'s input is typed from it. Return a short string saying what happened.
-import { samplerParams, type SamplerParamKey } from '@kidlib/web-audio';
-
 import { playNote } from '@/io/noteInput';
 import { listFeatureFlags, setFeatureFlag } from '@/lib/featureFlag';
 import { getSamplePlayer } from '@/sampler/samplePlayer';
-import { samplerParamValues, setSamplerParamValue } from '@/sampler/samplerParamState';
+import {
+  appParams,
+  parseParamValue,
+  samplerParamValues,
+  setSamplerParamValue,
+  type AppParamKey,
+  type AppParamValues,
+} from '@/sampler/samplerParamState';
 import { EXAMPLE_MIDI_URL, playMidiFile } from '@/sequence/sequenceTransport';
 
-const settableParams = Object.entries(samplerParams);
+const settableParams = Object.entries(appParams);
+
+/** The values a param accepts, for the tool description and errors. */
+const allowed = (descriptor: (typeof settableParams)[number][1]) => {
+  if (descriptor.kind === 'boolean') return 'true, false';
+  if (descriptor.kind === 'choice') return descriptor.options.join(', ');
+  return descriptor.allowedValues?.join(', ') ?? `${descriptor.min}..${descriptor.max}`;
+};
 
 /** Registers every tool. Returns a function that unregisters them. */
 export function registerWebmcpTools(inspectSampler: () => object): () => void {
@@ -72,7 +84,7 @@ export function registerWebmcpTools(inspectSampler: () => object): () => void {
       {
         name: 'set_sampler_param',
         description:
-          'Set a sampler parameter, same as turning its knob. Returns the value in effect.',
+          'Set a sampler parameter, same as using its control. Returns the value in effect.',
         inputSchema: {
           type: 'object',
           properties: {
@@ -80,10 +92,10 @@ export function registerWebmcpTools(inspectSampler: () => object): () => void {
               type: 'string',
               enum: settableParams.map(([key]) => key),
               description: settableParams
-                .map(([key, desc]) => `${key} (${desc.min}..${desc.max})`)
+                .map(([key, descriptor]) => `${key} (${allowed(descriptor)})`)
                 .join(', '),
             },
-            value: { type: 'number' },
+            value: { description: 'A number, true/false, or one of the listed names.' },
           },
           required: ['param', 'value'],
         },
@@ -91,13 +103,17 @@ export function registerWebmcpTools(inspectSampler: () => object): () => void {
           if (!settableParams.some(([key]) => key === param)) {
             throw new Error(`Unknown param "${param}".`);
           }
-          const key = param as SamplerParamKey;
-          const { min, max, allowedValues } = samplerParams[key];
-          if (!(value >= min && value <= max)) throw new Error(`${key} must be in ${min}..${max}.`);
-          if (allowedValues && !allowedValues.includes(value)) {
-            throw new Error(`${key} must be one of ${allowedValues.join(', ')}.`);
-          }
-          setSamplerParamValue(key, value);
+          const key = param as AppParamKey;
+          const descriptor = appParams[key];
+          const parsed = parseParamValue(key, value);
+          const valid =
+            typeof parsed === 'number' && descriptor.kind === 'number'
+              ? parsed >= descriptor.min &&
+                parsed <= descriptor.max &&
+                (descriptor.allowedValues?.includes(parsed) ?? true)
+              : parsed !== undefined;
+          if (!valid) throw new Error(`${key} accepts ${allowed(descriptor)}.`);
+          setSamplerParamValue(key, parsed as AppParamValues[AppParamKey]);
           return `${key} = ${samplerParamValues()[key]}`;
         },
       },
