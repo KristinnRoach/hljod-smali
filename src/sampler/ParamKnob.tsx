@@ -3,7 +3,6 @@
 // (volume-knob, feedback-knob, ...) from audio-components.
 import { Component, createEffect, createSignal, onCleanup, Show } from 'solid-js';
 
-// @ts-expect-error ships in the next @kidlib/web-audio
 import type { NumberParamDescriptor, SamplePlayer } from '@kidlib/web-audio';
 
 import {
@@ -35,7 +34,6 @@ const knobDescriptor = (param: KnobParam): NumberParamDescriptor => {
     max: 1,
     step: 1,
     defaultValue: Number(defaultValue),
-    // @ts-expect-error ships in the next @kidlib/web-audio
     format: (v, duration) => format?.(v >= 0.5, duration) ?? '',
   };
 };
@@ -85,7 +83,6 @@ const ParamKnob: Component<ParamKnobProps> = (props) => {
     if (props.detentAt && !(props.param === 'loopStart' && loopDurationLocked())) {
       requestedValue = resist(value(), requestedValue, props.detentAt());
     }
-    // @ts-expect-error ships in the next @kidlib/web-audio
     if (props.param === 'grainLoop') setSamplerParamValue('grainLoop', requestedValue >= 0.5);
     else setSamplerParamValue(props.param, requestedValue);
   };

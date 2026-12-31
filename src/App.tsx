@@ -344,9 +344,7 @@ const App: Component = () => {
             <fieldset class="control-group filter-group">
               <legend class="expandable-legend">Filters</legend>
               <div class="expandable-content knob-grid">
-                {/* @ts-expect-error ships in the next @kidlib/web-audio */}
                 <ParamKnob param="voiceHighpassFilter" player={samplePlayer()} />
-                {/* @ts-expect-error ships in the next @kidlib/web-audio */}
                 <ParamKnob param="voiceLowpassFilter" player={samplePlayer()} />
               </div>
             </fieldset>
@@ -386,9 +384,7 @@ const App: Component = () => {
                   <ParamKnob param="amMod" label="AM" player={samplePlayer()} />
                   <span style="display: flex; flex-direction: row; align-items: space-between; gap: 4px;">
                     <ModulationWaveformSelect
-                      // @ts-expect-error ships in the next @kidlib/web-audio
                       value={samplerParamValues().amWaveform}
-                      // @ts-expect-error ships in the next @kidlib/web-audio
                       onChange={(waveform) => setSamplerParamValue('amWaveform', waveform)}
                     />
                     <input

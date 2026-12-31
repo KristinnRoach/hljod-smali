@@ -184,7 +184,6 @@ test('params saved before web-audio 0.15 move to the voice filters, unless those
 });
 
 test('restore keeps toggles and choices, reads 0 and 1 as off and on, and skips unusable values', () => {
-  // @ts-expect-error ships in the next @kidlib/web-audio
   restoreSamplerParamValues({ grainLoop: false, playbackDirection: 'reverse', volume: 0.4 });
   restoreSamplerParamValues({
     grainLoop: 1,
@@ -197,7 +196,6 @@ test('restore keeps toggles and choices, reads 0 and 1 as off and on, and skips 
   const values = samplerParamValues();
   expect(values.grainLoop).toBe(true);
   expect(values.loopUntilRelease).toBe(false);
-  // @ts-expect-error ships in the next @kidlib/web-audio
   expect(values.playbackDirection).toBe('reverse');
   expect(values.volume).toBe(0.4);
   expect(values).not.toHaveProperty('removedParam');

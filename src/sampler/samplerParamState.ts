@@ -1,7 +1,6 @@
 import { createStore } from 'solid-js/store';
 import {
   samplerParams,
-  // @ts-expect-error ships in the next @kidlib/web-audio
   type NumberParamDescriptor,
   type SamplerParams,
   type SamplerParamValues,
@@ -29,7 +28,6 @@ export type NumberParamKey = {
   [K in AppParamKey]: AppParamValues[K] extends number ? K : never;
 }[AppParamKey];
 
-// @ts-expect-error ships in the next @kidlib/web-audio
 export const defaultSamplerParamValues = {
   ...Object.fromEntries(Object.entries(appParams).map(([k, d]) => [k, d.defaultValue])),
   // The app's own default; the player starts monophonic.
@@ -39,7 +37,6 @@ export const defaultSamplerParamValues = {
 /** The value to store for `key`, or undefined if it can't be used. */
 export const parseParamValue = (key: AppParamKey, value: unknown) => {
   const descriptor = appParams[key];
-  // @ts-expect-error ships in the next @kidlib/web-audio
   if (descriptor.kind === 'choice') return descriptor.options.find((option) => option === value);
   if (descriptor.kind === 'boolean') {
     // 0 and 1 come from data saved while toggles were numbers.

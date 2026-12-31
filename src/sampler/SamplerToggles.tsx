@@ -105,49 +105,37 @@ const samplerToggles = {
   timestretch: {
     label: 'Timestretch',
     render: (enabled) => (enabled ? 'Warp' : 'RePitch'),
-    // @ts-expect-error ships in the next @kidlib/web-audio
     on: { timestretchMode: 'period' },
-    // @ts-expect-error ships in the next @kidlib/web-audio
     off: { timestretchMode: 'off' },
   },
   panDrift: {
     label: 'Pan drift',
     render: (enabled) => (enabled ? '◐' : '○'),
-    // @ts-expect-error ships in the next @kidlib/web-audio
     on: { panDrift: true },
-    // @ts-expect-error ships in the next @kidlib/web-audio
     off: { panDrift: false },
   },
   feedbackMode: {
     label: 'Feedback mode',
     render: (enabled) => (enabled ? 'Poly' : 'Mono'),
-    // @ts-expect-error ships in the next @kidlib/web-audio
     on: { feedbackMode: 'polyphonic' },
-    // @ts-expect-error ships in the next @kidlib/web-audio
     off: { feedbackMode: 'monophonic' },
   },
   gainLFOSync: {
     label: 'Amp LFO sync',
     render: (enabled) => (enabled ? 'Sync' : 'Free'),
-    // @ts-expect-error ships in the next @kidlib/web-audio
     on: { gainLFOSync: true },
-    // @ts-expect-error ships in the next @kidlib/web-audio
     off: { gainLFOSync: false },
   },
   pitchLFOSync: {
     label: 'Pitch LFO sync',
     render: (enabled) => (enabled ? 'Sync' : 'Free'),
-    // @ts-expect-error ships in the next @kidlib/web-audio
     on: { pitchLFOSync: true },
-    // @ts-expect-error ships in the next @kidlib/web-audio
     off: { pitchLFOSync: false },
   },
   playbackDirection: {
     label: 'Toggle Playback Direction',
     render: (enabled) => (enabled ? <ReverseIcon /> : <ForwardIcon />),
-    // @ts-expect-error ships in the next @kidlib/web-audio
     on: { playbackDirection: 'reverse' },
-    // @ts-expect-error ships in the next @kidlib/web-audio
     off: { playbackDirection: 'forward' },
     dimWhenOff: false,
   },
@@ -160,26 +148,20 @@ const samplerToggles = {
   pingPong: {
     label: 'Ping-pong loop',
     render: () => '⇄',
-    // @ts-expect-error ships in the next @kidlib/web-audio
     on: { loopPingPong: true },
-    // @ts-expect-error ships in the next @kidlib/web-audio
     off: { loopPingPong: false },
   },
   startFromLoop: {
     label: 'Start from loop',
     render: () => '⇥',
-    // @ts-expect-error ships in the next @kidlib/web-audio
     on: { startFromLoop: true },
-    // @ts-expect-error ships in the next @kidlib/web-audio
     off: { startFromLoop: false },
     tooltip: 'Start notes from the loop start instead of the trim start',
   },
   loopUntilRelease: {
     label: 'Loop until release',
     render: () => '↦',
-    // @ts-expect-error ships in the next @kidlib/web-audio
     on: { loopUntilRelease: true },
-    // @ts-expect-error ships in the next @kidlib/web-audio
     off: { loopUntilRelease: false },
     tooltip: 'Exit the loop on note release and play through to the trim end',
   },
@@ -187,13 +169,11 @@ const samplerToggles = {
     label: 'Toggle Legato',
     render: () => <LegatoIcon />,
     on: {
-      // @ts-expect-error ships in the next @kidlib/web-audio
       legatoMode: 'always',
       legatoGlide: 'legato',
       legatoIntervalMin: -6,
       legatoIntervalMax: 6,
     },
-    // @ts-expect-error ships in the next @kidlib/web-audio
     off: { legatoMode: 'off', legatoGlide: 'always' },
   },
   holdLock: {
@@ -220,7 +200,6 @@ interface SamplerToggleProps {
 
 /** Descriptor lookup plus the on/off state: from the param store, or local and pushed to the player. */
 const useToggle = (props: SamplerToggleProps) => {
-  // @ts-expect-error ships in the next @kidlib/web-audio
   const descriptor: SamplerToggleDescriptor = samplerToggles[props.param];
 
   if ('on' in descriptor) {
